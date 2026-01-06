@@ -1,10 +1,14 @@
 import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
+import routesPlans from "./routes";
+
 
 dotenv.config();
 
 const server = express();
+
+server.use(routesPlans);
 
 server.use(cors());
 server.use(express.json());
