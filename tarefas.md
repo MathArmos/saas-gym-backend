@@ -1,14 +1,6 @@
 # Tarefas do Projeto
 
-## [] Tarefa 3: Criar model Admin
-- Criar model no schema.prisma com campos: id, tenantId, email,
-password, name, phone, role, isActive, createdAt, updateAt
-- Fazer relação com Tenant através de tenantId
-- Usar @@map("admins") para mapear nome da tabela
-- Executar migration
-- Fazer commit de migration
-
-## [] Tarefa 3: Criar model User
+## [] Tarefa 4: Criar model User
 - Criar model no schema.prisma com campos: id, tenantId, email,
 password, name, phone, role, isActive, createdAt, updateAt
 - Fazer relação com Tenant através de tenantId
@@ -58,6 +50,21 @@ paymentMethods, features, isActive, createdAt, updateAt..
 - ✅ Campos: id, addressId, cnpj, name, email, phone, slug, asaasApiKey, isActive, createdAt, updatedAt
 - ✅ Constraints: cnpj @unique, email @unique, slug @unique
 - ✅ @@map("tenants") aplicado
+- ✅ Migration executada e commitada
+
+---
+
+### Tarefa 3: Criar model Admin
+**Data:** 2025
+**Commit:** 95a363a
+**Migration:** 20260107003754_create_admin_table
+
+**O que foi feito:**
+- ✅ Criado model Admin no schema.prisma (SEM relações)
+- ✅ Campos: id, tenantId, email, password, name, phone, role, isActive, createdAt, updatedAt
+- ✅ Enum Role criado: ADMIN, MANAGER, TRAINER, RECEPTIONIST
+- ✅ Constraints: @@unique([tenantId, email]), @@index([tenantId])
+- ✅ @@map("admins") aplicado
 - ✅ Migration executada e commitada
 
 

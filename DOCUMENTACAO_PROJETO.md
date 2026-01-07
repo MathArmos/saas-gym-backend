@@ -80,6 +80,46 @@ model Tenant {
 
 ---
 
+### ✅ Tarefa 3: Criar model Admin
+**Data:** 2025  
+**Commit:** `95a363a`  
+**Migration:** `20260107003754_create_admin_table`
+
+**Model criado:**
+```prisma
+model Admin {
+  id        String   @id @default(uuid())
+  tenantId  String
+  email     String
+  password  String
+  name      String
+  phone     String?
+  role      Role     @default(ADMIN)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, email])
+  @@index([tenantId])
+  @@map("admins")
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  TRAINER
+  RECEPTIONIST
+}
+```
+
+**Observações:**
+- Model criado SEM relações (serão adicionadas posteriormente)
+- Enum Role compartilhado entre Admin e User
+- Constraint composta: email único por tenant
+- Índice em tenantId para performance em queries multi-tenant
+
+---
+
 ## Stack Tecnológica
 
 ### Backend
