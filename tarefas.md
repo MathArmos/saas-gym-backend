@@ -1,11 +1,5 @@
 # Tarefas do Projeto
 
-## [] Tarefa 5: Criar model PaymentPlan
-- Criar model no schema.prisma com campos: id, name, priceCents, paymentMethods, features, isActive, createdAt, updatedAt
-- Usar @@map("payment_plans") para mapear nome da tabela
-- Executar migration
-- Fazer commit da migration
-
 ## [] Tarefa 6: Criar model ContractedPlan
 - Criar model no schema.prisma com campos: id, tenantId, paymentPlanId, status, startDate, endDate, createdAt, updatedAt
 - Criar enum ContractedPlanStatus: ACTIVE, SUSPENDED, CANCELLED
@@ -116,6 +110,19 @@
 - ✅ Usa enum Role compartilhado com Admin
 - ✅ Constraints: @@unique([tenantId, email]), @@index([tenantId])
 - ✅ @@map("users") aplicado
+- ✅ Migration executada e commitada
+
+---
+
+### Tarefa 5: Criar model PaymentPlan
+**Data:** 2025
+**Commit:** 8af230f
+**Migration:** 20260107010359_create_payment_plan_table
+
+**O que foi feito:**
+- ✅ Criado model PaymentPlan no schema.prisma (SEM relações)
+- ✅ Campos: id, name, priceCents, paymentMethods, features, isActive, createdAt, updatedAt
+- ✅ @@map("payment_plans") aplicado
 - ✅ Migration executada e commitada
 
 
