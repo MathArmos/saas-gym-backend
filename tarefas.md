@@ -8,7 +8,7 @@ password, name, phone, role, isActive, createdAt, updateAt
 - Executar migration
 - Fazer commit da migration
 
-## [] Tarefa 4: Criar model PaymentPlan
+## [] Tarefa 5: Criar model PaymentPlan
 - Criar model no schema.prisma com campos: id, name, priceCents,
 paymentMethods, features, isActive, createdAt, updateAt..
 - Fazer relação com ContractedPlan exemplo > contractedPlans ContractedPlan[]

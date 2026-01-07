@@ -33,6 +33,23 @@ model Tenant {
 // USUÁRIOS DO SISTEMA (por tenant)
 // ============================================================================
 
+model User {
+  id        String   @id @default(uuid())
+  tenantId  String
+  email     String
+  password  String
+  name      String
+  phone     String?
+  role      Role     @default(MANAGER)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, email])
+  @@index([tenantId])
+  @@map("users")
+}
+
 model Admin {
   id        String   @id @default(uuid())
   tenantId  String
