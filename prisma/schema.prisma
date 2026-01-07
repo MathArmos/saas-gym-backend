@@ -10,8 +10,27 @@ datasource db {
 }
 
 // ============================================================================
-// ARQUITETURA MULTI-TENANT - Tabelas do SaaS
+// SAAS - ADMINISTRAÇÃO DA PLATAFORMA (Você e sua equipe)
 // ============================================================================
+
+model SaasAdmin {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      SaasRole @default(SUPER_ADMIN)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("saas_admins")
+}
+
+enum SaasRole {
+  SUPER_ADMIN
+  SUPPORT
+  DEVELOPER
+}
 
 model Tenant {
   id          String   @id @default(uuid())
@@ -28,10 +47,6 @@ model Tenant {
 
   @@map("tenants")
 }
-
-// ============================================================================
-// PLANOS DO SAAS (catálogo global)
-// ============================================================================
 
 model PaymentPlan {
   id             String   @id @default(uuid())
@@ -68,8 +83,49 @@ enum ContractedPlanStatus {
 }
 
 // ============================================================================
-// MODALIDADES
+// TENANT - SISTEMA DA ACADEMIA (Multi-Tenant)
 // ============================================================================
+
+model Admin {
+  id        String     @id @default(uuid())
+  tenantId  String
+  email     String
+  password  String
+  name      String
+  phone     String?
+  role      TenantRole @default(ADMIN)
+  isActive  Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@unique([tenantId, email])
+  @@index([tenantId])
+  @@map("admins")
+}
+
+model User {
+  id        String     @id @default(uuid())
+  tenantId  String
+  email     String
+  password  String
+  name      String
+  phone     String?
+  role      TenantRole @default(RECEPTIONIST)
+  isActive  Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@unique([tenantId, email])
+  @@index([tenantId])
+  @@map("users")
+}
+
+enum TenantRole {
+  ADMIN
+  MANAGER
+  TRAINER
+  RECEPTIONIST
+}
 
 model Modality {
   id        String   @id @default(uuid())
@@ -83,10 +139,6 @@ model Modality {
   @@index([tenantId])
   @@map("modalities")
 }
-
-// ============================================================================
-// PLANOS DA ACADEMIA (não confundir com PaymentPlan do SaaS)
-// ============================================================================
 
 model Plan {
   id          String       @id @default(uuid())
@@ -112,10 +164,6 @@ enum PlanInterval {
   SEMIANNUALLY
   YEARLY
 }
-
-// ============================================================================
-// MEMBROS (Alunos da Academia)
-// ============================================================================
 
 model Member {
   id                  String        @id @default(uuid())
@@ -170,10 +218,6 @@ enum PaymentMethod {
   BOLETO
 }
 
-// ============================================================================
-// PAGAMENTOS
-// ============================================================================
-
 model Payment {
   id              String        @id @default(uuid())
   tenantId        String
@@ -205,10 +249,6 @@ enum PaymentStatus {
   CANCELLED
 }
 
-// ============================================================================
-// WEBHOOKS
-// ============================================================================
-
 model WebhookLog {
   id        String   @id @default(uuid())
   tenantId  String
@@ -221,49 +261,4 @@ model WebhookLog {
   @@index([tenantId, processed])
   @@index([tenantId, createdAt])
   @@map("webhook_logs")
-}
-
-// ============================================================================
-// USUÁRIOS DO SISTEMA (por tenant)
-// ============================================================================
-
-model User {
-  id        String   @id @default(uuid())
-  tenantId  String
-  email     String
-  password  String
-  name      String
-  phone     String?
-  role      Role     @default(MANAGER)
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([tenantId, email])
-  @@index([tenantId])
-  @@map("users")
-}
-
-model Admin {
-  id        String   @id @default(uuid())
-  tenantId  String
-  email     String
-  password  String
-  name      String
-  phone     String?
-  role      Role     @default(ADMIN)
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([tenantId, email])
-  @@index([tenantId])
-  @@map("admins")
-}
-
-enum Role {
-  ADMIN
-  MANAGER
-  TRAINER
-  RECEPTIONIST
 }
