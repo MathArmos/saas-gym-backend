@@ -1,3 +1,5 @@
+import { PaymentStatus } from '../enums';
+
 export interface Payment {
     id: string;
     tenantId: string;
@@ -8,7 +10,7 @@ export interface Payment {
     description?: string;
     asaasPaymentId?: string;
     asaasInvoiceUrl?: string;
-    status: string;
+    status: PaymentStatus;
     markedAsPaidBy?: string;
     markedAsPaidAt?: Date;
     createdAt: Date;

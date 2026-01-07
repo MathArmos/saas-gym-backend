@@ -1,3 +1,5 @@
+import { Gender, MemberStatus, PaymentMethod } from '../enums';
+
 export interface Member {
     id: string;
     tenantId: string;
@@ -5,7 +7,7 @@ export interface Member {
     name: string;
     cpf: string;
     birthDate: Date;
-    gender?: string;
+    gender?: Gender;
     address?: string;
     phone: string;
     email: string;
@@ -13,8 +15,8 @@ export interface Member {
     enrollmentDate: Date;
     membershipStartsAt?: Date;
     membershipExpiresAt?: Date;
-    status: string;
-    paymentMethod: string;
+    status: MemberStatus;
+    paymentMethod: PaymentMethod;
     asaasCustomerId?: string;
     asaasSubscriptionId?: string;
     createdByUserId?: string;

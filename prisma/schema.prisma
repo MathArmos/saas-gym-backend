@@ -92,7 +92,7 @@ model Admin {
   email     String
   password  String
   name      String
-  phone     String?
+  phone     String
   role      TenantRole @default(ADMIN)
   isActive  Boolean    @default(true)
   createdAt DateTime   @default(now())
@@ -109,7 +109,7 @@ model User {
   email     String
   password  String
   name      String
-  phone     String?
+  phone     String
   role      TenantRole @default(RECEPTIONIST)
   isActive  Boolean    @default(true)
   createdAt DateTime   @default(now())
