@@ -206,6 +206,24 @@ enum PaymentStatus {
 }
 
 // ============================================================================
+// WEBHOOKS
+// ============================================================================
+
+model WebhookLog {
+  id        String   @id @default(uuid())
+  tenantId  String
+  event     String
+  payload   Json
+  processed Boolean  @default(false)
+  error     String?
+  createdAt DateTime @default(now())
+
+  @@index([tenantId, processed])
+  @@index([tenantId, createdAt])
+  @@map("webhook_logs")
+}
+
+// ============================================================================
 // USUÁRIOS DO SISTEMA (por tenant)
 // ============================================================================
 
