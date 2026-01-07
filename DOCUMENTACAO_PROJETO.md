@@ -120,6 +120,39 @@ enum Role {
 
 ---
 
+### ✅ Tarefa 4: Criar model User
+**Data:** 2025  
+**Commit:** `497f405`  
+**Migration:** `20260107004127_create_user_table`
+
+**Model criado:**
+```prisma
+model User {
+  id        String   @id @default(uuid())
+  tenantId  String
+  email     String
+  password  String
+  name      String
+  phone     String?
+  role      Role     @default(MANAGER)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, email])
+  @@index([tenantId])
+  @@map("users")
+}
+```
+
+**Observações:**
+- Model criado SEM relações (serão adicionadas posteriormente)
+- Usa enum Role compartilhado com Admin
+- Role padrão: MANAGER (diferente de Admin que é ADMIN)
+- Mesma estrutura de constraints do Admin para consistência
+
+---
+
 ## Stack Tecnológica
 
 ### Backend

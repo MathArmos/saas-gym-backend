@@ -1,13 +1,5 @@
 # Tarefas do Projeto
 
-## [] Tarefa 4: Criar model User
-- Criar model no schema.prisma com campos: id, tenantId, email,
-password, name, phone, role, isActive, createdAt, updateAt
-- Fazer relação com Tenant através de tenantId
-- Usar @@map("users") para mapear nome da tabela
-- Executar migration
-- Fazer commit da migration
-
 ## [] Tarefa 5: Criar model PaymentPlan
 - Criar model no schema.prisma com campos: id, name, priceCents,
 paymentMethods, features, isActive, createdAt, updateAt..
@@ -65,6 +57,21 @@ paymentMethods, features, isActive, createdAt, updateAt..
 - ✅ Enum Role criado: ADMIN, MANAGER, TRAINER, RECEPTIONIST
 - ✅ Constraints: @@unique([tenantId, email]), @@index([tenantId])
 - ✅ @@map("admins") aplicado
+- ✅ Migration executada e commitada
+
+---
+
+### Tarefa 4: Criar model User
+**Data:** 2025
+**Commit:** 497f405
+**Migration:** 20260107004127_create_user_table
+
+**O que foi feito:**
+- ✅ Criado model User no schema.prisma (SEM relações)
+- ✅ Campos: id, tenantId, email, password, name, phone, role, isActive, createdAt, updatedAt
+- ✅ Usa enum Role compartilhado com Admin
+- ✅ Constraints: @@unique([tenantId, email]), @@index([tenantId])
+- ✅ @@map("users") aplicado
 - ✅ Migration executada e commitada
 
 
