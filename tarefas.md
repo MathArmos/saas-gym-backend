@@ -1,50 +1,11 @@
 # Tarefas do Projeto
 
-## [] Tarefa 6: Criar model ContractedPlan
-- Criar model no schema.prisma com campos: id, tenantId, paymentPlanId, status, startDate, endDate, createdAt, updatedAt
-- Criar enum ContractedPlanStatus: ACTIVE, SUSPENDED, CANCELLED
-- Usar @@map("contracted_plans") para mapear nome da tabela
-- Constraints: @@unique([tenantId, paymentPlanId]), @@index([tenantId])
-- Executar migration
-- Fazer commit da migration
+## Próximas Tarefas
 
-## [] Tarefa 7: Criar model Modality
-- Criar model no schema.prisma com campos: id, tenantId, name, isActive, createdAt, updatedAt
-- Usar @@map("modalities") para mapear nome da tabela
-- Constraints: @@unique([tenantId, name]), @@index([tenantId])
-- Executar migration
-- Fazer commit da migration
-
-## [] Tarefa 8: Criar model Plan
-- Criar model no schema.prisma com campos: id, tenantId, name, description, priceCents, interval, trialDays, isActive, modalityId, createdAt, updatedAt
-- Criar enum PlanInterval: MONTHLY, QUARTERLY, SEMIANNUALLY, YEARLY
-- Usar @@map("plans") para mapear nome da tabela
-- Constraints: @@unique([tenantId, name]), @@index([tenantId, isActive])
-- Executar migration
-- Fazer commit da migration
-
-## [] Tarefa 9: Criar model Member
-- Criar model no schema.prisma com campos: id, tenantId, serialCatraca, name, cpf, birthDate, gender, address, phone, email, planId, enrollmentDate, membershipStartsAt, membershipExpiresAt, status, paymentMethod, asaasCustomerId, asaasSubscriptionId, createdByUserId, createdAt, updatedAt
-- Criar enums: Gender (MALE, FEMALE, OTHER, PREFER_NOT_TO_SAY), MemberStatus (PENDING, ACTIVE, EXPIRED, OVERDUE, CANCELLED), PaymentMethod (PIX, CREDIT_CARD, DEBIT_ACCOUNT, BOLETO)
-- Usar @@map("members") para mapear nome da tabela
-- Constraints: @@unique([tenantId, cpf]), @@unique([tenantId, email]), @@unique([tenantId, serialCatraca]), @@index([tenantId, status]), @@index([tenantId, membershipExpiresAt])
-- Executar migration
-- Fazer commit da migration
-
-## [] Tarefa 10: Criar model Payment
-- Criar model no schema.prisma com campos: id, tenantId, memberId, amountCents, dueDate, paymentDate, description, asaasPaymentId, asaasInvoiceUrl, status, markedAsPaidBy, markedAsPaidAt, createdAt, updatedAt
-- Criar enum PaymentStatus: PENDING, CONFIRMED, OVERDUE, REFUNDED, MANUAL, CANCELLED
-- Usar @@map("payments") para mapear nome da tabela
-- Constraints: @@unique([tenantId, asaasPaymentId]), @@index([tenantId, memberId, dueDate]), @@index([tenantId, status])
-- Executar migration
-- Fazer commit da migration
-
-## [] Tarefa 11: Criar model WebhookLog
-- Criar model no schema.prisma com campos: id, tenantId, event, payload, processed, error, createdAt
-- Usar @@map("webhook_logs") para mapear nome da tabela
-- Constraints: @@index([tenantId, processed]), @@index([tenantId, createdAt])
-- Executar migration
-- Fazer commit da migration
+### Adicionar Relações aos Models
+- Adicionar todas as relações entre os models criados
+- Executar migration final
+- Fazer commit
 
 
 
@@ -124,6 +85,76 @@
 - ✅ Campos: id, name, priceCents, paymentMethods, features, isActive, createdAt, updatedAt
 - ✅ @@map("payment_plans") aplicado
 - ✅ Migration executada e commitada
+
+---
+
+### Tarefa 6: Criar model ContractedPlan
+**Data:** 2025
+**Commit:** dfefaa3
+**Migration:** 20260107011155_create_contracted_plan_table
+
+**O que foi feito:**
+- ✅ Criado model ContractedPlan (SEM relações)
+- ✅ Enum ContractedPlanStatus: ACTIVE, SUSPENDED, CANCELLED
+- ✅ Constraints: @@unique([tenantId, paymentPlanId]), @@index([tenantId])
+
+---
+
+### Tarefa 7: Criar model Modality
+**Data:** 2025
+**Commit:** 14de3b3
+**Migration:** 20260107011213_create_modality_table
+
+**O que foi feito:**
+- ✅ Criado model Modality (SEM relações)
+- ✅ Constraints: @@unique([tenantId, name]), @@index([tenantId])
+
+---
+
+### Tarefa 8: Criar model Plan
+**Data:** 2025
+**Commit:** cbca84d
+**Migration:** 20260107011229_create_plan_table
+
+**O que foi feito:**
+- ✅ Criado model Plan (SEM relações)
+- ✅ Enum PlanInterval: MONTHLY, QUARTERLY, SEMIANNUALLY, YEARLY
+- ✅ Constraints: @@unique([tenantId, name]), @@index([tenantId, isActive])
+
+---
+
+### Tarefa 9: Criar model Member
+**Data:** 2025
+**Commit:** d0e681a
+**Migration:** 20260107011249_create_member_table
+
+**O que foi feito:**
+- ✅ Criado model Member (SEM relações)
+- ✅ Enums: Gender, MemberStatus, PaymentMethod
+- ✅ Constraints: @@unique([tenantId, cpf]), @@unique([tenantId, email]), @@unique([tenantId, serialCatraca])
+
+---
+
+### Tarefa 10: Criar model Payment
+**Data:** 2025
+**Commit:** e364fe9
+**Migration:** 20260107011315_create_payment_table
+
+**O que foi feito:**
+- ✅ Criado model Payment (SEM relações)
+- ✅ Enum PaymentStatus: PENDING, CONFIRMED, OVERDUE, REFUNDED, MANUAL, CANCELLED
+- ✅ Constraints: @@unique([tenantId, asaasPaymentId]), índices compostos
+
+---
+
+### Tarefa 11: Criar model WebhookLog
+**Data:** 2025
+**Commit:** 53e297d
+**Migration:** 20260107011433_create_webhook_log_table
+
+**O que foi feito:**
+- ✅ Criado model WebhookLog (SEM relações)
+- ✅ Constraints: @@index([tenantId, processed]), @@index([tenantId, createdAt])
 
 
 
