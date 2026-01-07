@@ -1,19 +1,5 @@
 # Tarefas do Projeto
 
-## [] Tarefa 1: Configurar Prisma ORM
-- Instalar dependências do Prisma (prisma e prisma/client)
-- Criar arquivo de configuração do Prisma (schema.prisma)
-- Configurar datasource PostgreSQL usando variáveis do .env
-- Configurar generator do Prisma Client
-- Criar arquivo .env com variáveis de conexão do banco local
-- Criar instância única do PrismaClient para ser compartilhada
-pelos repositories
-- Executar migração inicial do Prisma
-
-**Dados necessários:**
-- DATABASE_URL no formato: postgresql://
-usuario:senha@localhost:5432/nome_do_banco
-
 ## [] Tarefa 2: Criar model Tenant
 - Criar model no schema.prisma com campos: id, adress_id, cnpj,
 name, email, phone, slug, asaasApiKey, isActive, createdAt,
@@ -54,9 +40,20 @@ paymentMethods, features, isActive, createdAt, updateAt..
 
 
 
-## [] Tarefas Concluídas
+## [✅] Tarefas Concluídas
 
-## Tarefa 1: Configurar Prisma ORM
+### Tarefa 1: Configurar Prisma ORM
+**Data:** 2025
+**Commit:** 5a3973d
+
+**O que foi feito:**
+- ✅ Instaladas dependências: prisma, @prisma/client
+- ✅ Criado prisma/schema.prisma com generator e datasource
+- ✅ Configurado PostgreSQL no prisma.config.ts
+- ✅ Criado .env com DATABASE_URL (postgresql://root:123@localhost:3306/DB)
+- ✅ Criada instância singleton do PrismaClient em src/database/prisma.ts
+- ✅ Ajustado tsconfig.json com moduleResolution: bundler
+- ✅ Migração inicial executada (banco sincronizado)
 
 
 
