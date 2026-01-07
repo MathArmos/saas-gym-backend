@@ -128,9 +128,3 @@ model Tenant {
 - Arquivos em PascalCase
 
 ---
-
-## Próximas Tarefas
-- [ ] Tarefa 2: Criar model Tenant no Prisma
-- [ ] Tarefa 3: Criar model Admin no Prisma
-- [ ] Tarefa 4: Criar model User no Prisma
-- [ ] Tarefa 5: Criar model PaymentPlan no Prisma

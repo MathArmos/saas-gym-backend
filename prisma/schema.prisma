@@ -28,3 +28,31 @@ model Tenant {
 
   @@map("tenants")
 }
+
+// ============================================================================
+// USUÁRIOS DO SISTEMA (por tenant)
+// ============================================================================
+
+model Admin {
+  id        String   @id @default(uuid())
+  tenantId  String
+  email     String
+  password  String
+  name      String
+  phone     String?
+  role      Role     @default(ADMIN)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, email])
+  @@index([tenantId])
+  @@map("admins")
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  TRAINER
+  RECEPTIONIST
+}
