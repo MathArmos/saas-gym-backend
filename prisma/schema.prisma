@@ -45,6 +45,15 @@ model Tenant {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
+  contractedPlans ContractedPlan[]
+  admins          Admin[]
+  users           User[]
+  modalities      Modality[]
+  plans           Plan[]
+  members         Member[]
+  payments        Payment[]
+  webhookLogs     WebhookLog[]
+
   @@map("tenants")
 }
 
@@ -58,6 +67,8 @@ model PaymentPlan {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
+  contractedPlans ContractedPlan[]
+
   @@map("payment_plans")
 }
 
@@ -70,6 +81,9 @@ model ContractedPlan {
   endDate       DateTime?
   createdAt     DateTime               @default(now())
   updatedAt     DateTime               @updatedAt
+
+  tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  paymentPlan PaymentPlan @relation(fields: [paymentPlanId], references: [id])
 
   @@unique([tenantId, paymentPlanId])
   @@index([tenantId])
@@ -98,6 +112,8 @@ model Admin {
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
 
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
   @@unique([tenantId, email])
   @@index([tenantId])
   @@map("admins")
@@ -114,6 +130,10 @@ model User {
   isActive  Boolean    @default(true)
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
+
+  tenant            Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdMembers    Member[]  @relation("CreatedByUser")
+  paymentsMarkedBy  Payment[] @relation("MarkedAsPaidByUser")
 
   @@unique([tenantId, email])
   @@index([tenantId])
@@ -135,6 +155,9 @@ model Modality {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  plans  Plan[]
+
   @@unique([tenantId, name])
   @@index([tenantId])
   @@map("modalities")
@@ -152,6 +175,10 @@ model Plan {
   modalityId  String
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  modality Modality @relation(fields: [modalityId], references: [id])
+  members  Member[]
 
   @@unique([tenantId, name])
   @@index([tenantId, isActive])
@@ -187,6 +214,11 @@ model Member {
   createdByUserId     String?
   createdAt           DateTime      @default(now())
   updatedAt           DateTime      @updatedAt
+
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  plan      Plan     @relation(fields: [planId], references: [id])
+  createdBy User?    @relation("CreatedByUser", fields: [createdByUserId], references: [id])
+  payments  Payment[]
 
   @@unique([tenantId, cpf])
   @@unique([tenantId, email])
@@ -234,6 +266,10 @@ model Payment {
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
+  tenant     Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  member     Member  @relation(fields: [memberId], references: [id])
+  markedByUser User? @relation("MarkedAsPaidByUser", fields: [markedAsPaidBy], references: [id])
+
   @@unique([tenantId, asaasPaymentId])
   @@index([tenantId, memberId, dueDate])
   @@index([tenantId, status])
@@ -257,6 +293,8 @@ model WebhookLog {
   processed Boolean  @default(false)
   error     String?
   createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@index([tenantId, processed])
   @@index([tenantId, createdAt])
