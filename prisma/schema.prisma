@@ -85,6 +85,35 @@ model Modality {
 }
 
 // ============================================================================
+// PLANOS DA ACADEMIA (não confundir com PaymentPlan do SaaS)
+// ============================================================================
+
+model Plan {
+  id          String       @id @default(uuid())
+  tenantId    String
+  name        String
+  description String?
+  priceCents  Int
+  interval    PlanInterval
+  trialDays   Int          @default(0)
+  isActive    Boolean      @default(true)
+  modalityId  String
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@unique([tenantId, name])
+  @@index([tenantId, isActive])
+  @@map("plans")
+}
+
+enum PlanInterval {
+  MONTHLY
+  QUARTERLY
+  SEMIANNUALLY
+  YEARLY
+}
+
+// ============================================================================
 // USUÁRIOS DO SISTEMA (por tenant)
 // ============================================================================
 
