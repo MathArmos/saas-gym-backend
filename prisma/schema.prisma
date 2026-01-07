@@ -46,6 +46,27 @@ model PaymentPlan {
   @@map("payment_plans")
 }
 
+model ContractedPlan {
+  id            String                 @id @default(uuid())
+  tenantId      String
+  paymentPlanId String
+  status        ContractedPlanStatus   @default(ACTIVE)
+  startDate     DateTime               @default(now())
+  endDate       DateTime?
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+
+  @@unique([tenantId, paymentPlanId])
+  @@index([tenantId])
+  @@map("contracted_plans")
+}
+
+enum ContractedPlanStatus {
+  ACTIVE
+  SUSPENDED
+  CANCELLED
+}
+
 // ============================================================================
 // USUÁRIOS DO SISTEMA (por tenant)
 // ============================================================================
