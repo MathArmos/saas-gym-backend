@@ -1,6 +1,6 @@
 import { Router, Request, Response } from "express";
 
-import PlansController from "./controllers/PlansController";
+import PlansController from "./controllers/tenant/PlansController";
 
 const routes = Router(); 
 
