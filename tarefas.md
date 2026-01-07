@@ -1,10 +1,54 @@
 # Tarefas do Projeto
 
 ## [] Tarefa 5: Criar model PaymentPlan
-- Criar model no schema.prisma com campos: id, name, priceCents,
-paymentMethods, features, isActive, createdAt, updateAt..
-- Fazer relação com ContractedPlan exemplo > contractedPlans ContractedPlan[]
-- Usar @@map("contractedPlan") para mapear nome da tabela
+- Criar model no schema.prisma com campos: id, name, priceCents, paymentMethods, features, isActive, createdAt, updatedAt
+- Usar @@map("payment_plans") para mapear nome da tabela
+- Executar migration
+- Fazer commit da migration
+
+## [] Tarefa 6: Criar model ContractedPlan
+- Criar model no schema.prisma com campos: id, tenantId, paymentPlanId, status, startDate, endDate, createdAt, updatedAt
+- Criar enum ContractedPlanStatus: ACTIVE, SUSPENDED, CANCELLED
+- Usar @@map("contracted_plans") para mapear nome da tabela
+- Constraints: @@unique([tenantId, paymentPlanId]), @@index([tenantId])
+- Executar migration
+- Fazer commit da migration
+
+## [] Tarefa 7: Criar model Modality
+- Criar model no schema.prisma com campos: id, tenantId, name, isActive, createdAt, updatedAt
+- Usar @@map("modalities") para mapear nome da tabela
+- Constraints: @@unique([tenantId, name]), @@index([tenantId])
+- Executar migration
+- Fazer commit da migration
+
+## [] Tarefa 8: Criar model Plan
+- Criar model no schema.prisma com campos: id, tenantId, name, description, priceCents, interval, trialDays, isActive, modalityId, createdAt, updatedAt
+- Criar enum PlanInterval: MONTHLY, QUARTERLY, SEMIANNUALLY, YEARLY
+- Usar @@map("plans") para mapear nome da tabela
+- Constraints: @@unique([tenantId, name]), @@index([tenantId, isActive])
+- Executar migration
+- Fazer commit da migration
+
+## [] Tarefa 9: Criar model Member
+- Criar model no schema.prisma com campos: id, tenantId, serialCatraca, name, cpf, birthDate, gender, address, phone, email, planId, enrollmentDate, membershipStartsAt, membershipExpiresAt, status, paymentMethod, asaasCustomerId, asaasSubscriptionId, createdByUserId, createdAt, updatedAt
+- Criar enums: Gender (MALE, FEMALE, OTHER, PREFER_NOT_TO_SAY), MemberStatus (PENDING, ACTIVE, EXPIRED, OVERDUE, CANCELLED), PaymentMethod (PIX, CREDIT_CARD, DEBIT_ACCOUNT, BOLETO)
+- Usar @@map("members") para mapear nome da tabela
+- Constraints: @@unique([tenantId, cpf]), @@unique([tenantId, email]), @@unique([tenantId, serialCatraca]), @@index([tenantId, status]), @@index([tenantId, membershipExpiresAt])
+- Executar migration
+- Fazer commit da migration
+
+## [] Tarefa 10: Criar model Payment
+- Criar model no schema.prisma com campos: id, tenantId, memberId, amountCents, dueDate, paymentDate, description, asaasPaymentId, asaasInvoiceUrl, status, markedAsPaidBy, markedAsPaidAt, createdAt, updatedAt
+- Criar enum PaymentStatus: PENDING, CONFIRMED, OVERDUE, REFUNDED, MANUAL, CANCELLED
+- Usar @@map("payments") para mapear nome da tabela
+- Constraints: @@unique([tenantId, asaasPaymentId]), @@index([tenantId, memberId, dueDate]), @@index([tenantId, status])
+- Executar migration
+- Fazer commit da migration
+
+## [] Tarefa 11: Criar model WebhookLog
+- Criar model no schema.prisma com campos: id, tenantId, event, payload, processed, error, createdAt
+- Usar @@map("webhook_logs") para mapear nome da tabela
+- Constraints: @@index([tenantId, processed]), @@index([tenantId, createdAt])
 - Executar migration
 - Fazer commit da migration
 

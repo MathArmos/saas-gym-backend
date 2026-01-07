@@ -30,6 +30,23 @@ model Tenant {
 }
 
 // ============================================================================
+// PLANOS DO SAAS (catálogo global)
+// ============================================================================
+
+model PaymentPlan {
+  id             String   @id @default(uuid())
+  name           String
+  priceCents     Int
+  paymentMethods String[]
+  features       Json?
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@map("payment_plans")
+}
+
+// ============================================================================
 // USUÁRIOS DO SISTEMA (por tenant)
 // ============================================================================
 
