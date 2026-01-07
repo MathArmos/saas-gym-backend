@@ -171,6 +171,41 @@ enum PaymentMethod {
 }
 
 // ============================================================================
+// PAGAMENTOS
+// ============================================================================
+
+model Payment {
+  id              String        @id @default(uuid())
+  tenantId        String
+  memberId        String
+  amountCents     Int
+  dueDate         DateTime
+  paymentDate     DateTime?
+  description     String?
+  asaasPaymentId  String?
+  asaasInvoiceUrl String?
+  status          PaymentStatus @default(PENDING)
+  markedAsPaidBy  String?
+  markedAsPaidAt  DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@unique([tenantId, asaasPaymentId])
+  @@index([tenantId, memberId, dueDate])
+  @@index([tenantId, status])
+  @@map("payments")
+}
+
+enum PaymentStatus {
+  PENDING
+  CONFIRMED
+  OVERDUE
+  REFUNDED
+  MANUAL
+  CANCELLED
+}
+
+// ============================================================================
 // USUÁRIOS DO SISTEMA (por tenant)
 // ============================================================================
 
