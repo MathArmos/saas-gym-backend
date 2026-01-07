@@ -114,6 +114,63 @@ enum PlanInterval {
 }
 
 // ============================================================================
+// MEMBROS (Alunos da Academia)
+// ============================================================================
+
+model Member {
+  id                  String        @id @default(uuid())
+  tenantId            String
+  serialCatraca       String?
+  name                String
+  cpf                 String
+  birthDate           DateTime
+  gender              Gender?
+  address             String?
+  phone               String
+  email               String
+  planId              String
+  enrollmentDate      DateTime      @default(now())
+  membershipStartsAt  DateTime?
+  membershipExpiresAt DateTime?
+  status              MemberStatus  @default(PENDING)
+  paymentMethod       PaymentMethod
+  asaasCustomerId     String?
+  asaasSubscriptionId String?
+  createdByUserId     String?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  @@unique([tenantId, cpf])
+  @@unique([tenantId, email])
+  @@unique([tenantId, serialCatraca])
+  @@index([tenantId, status])
+  @@index([tenantId, membershipExpiresAt])
+  @@map("members")
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+  PREFER_NOT_TO_SAY
+}
+
+enum MemberStatus {
+  PENDING
+  ACTIVE
+  EXPIRED
+  OVERDUE
+  CANCELLED
+}
+
+enum PaymentMethod {
+  PIX
+  CREDIT_CARD
+  DEBIT_ACCOUNT
+  BOLETO
+}
+
+// ============================================================================
 // USUÁRIOS DO SISTEMA (por tenant)
 // ============================================================================
 
