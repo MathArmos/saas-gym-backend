@@ -1,15 +1,6 @@
 # Tarefas do Projeto
 
-## [] Tarefa 2: Criar model Tenant
-- Criar model no schema.prisma com campos: id, adress_id, cnpj,
-name, email, phone, slug, asaasApiKey, isActive, createdAt,
-updateAt
-- Usar @@map("tenants") para mapear nome da tabela
-- Executar migration
-- Criar instância única do PrismaClient em src/lib/prisma.ts 
-- Fazer commit da migration
-
-## [] Tarefa 2: Criar model Admin
+## [] Tarefa 3: Criar model Admin
 - Criar model no schema.prisma com campos: id, tenantId, email,
 password, name, phone, role, isActive, createdAt, updateAt
 - Fazer relação com Tenant através de tenantId
@@ -54,6 +45,20 @@ paymentMethods, features, isActive, createdAt, updateAt..
 - ✅ Criada instância singleton do PrismaClient em src/database/prisma.ts
 - ✅ Ajustado tsconfig.json com moduleResolution: bundler
 - ✅ Migração inicial executada (banco sincronizado)
+
+---
+
+### Tarefa 2: Criar model Tenant
+**Data:** 2025
+**Commit:** 2f123fb
+**Migration:** 20260107002720_create_tenant_table
+
+**O que foi feito:**
+- ✅ Criado model Tenant no schema.prisma (SEM relações)
+- ✅ Campos: id, addressId, cnpj, name, email, phone, slug, asaasApiKey, isActive, createdAt, updatedAt
+- ✅ Constraints: cnpj @unique, email @unique, slug @unique
+- ✅ @@map("tenants") aplicado
+- ✅ Migration executada e commitada
 
 
 

@@ -49,6 +49,37 @@ src/
 
 ---
 
+### ✅ Tarefa 2: Criar model Tenant
+**Data:** 2025  
+**Commit:** `2f123fb`  
+**Migration:** `20260107002720_create_tenant_table`
+
+**Model criado:**
+```prisma
+model Tenant {
+  id          String   @id @default(uuid())
+  addressId   String
+  cnpj        String   @unique
+  name        String
+  email       String   @unique
+  phone       String
+  slug        String   @unique
+  asaasApiKey String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("tenants")
+}
+```
+
+**Observações:**
+- Model criado SEM relações (serão adicionadas posteriormente)
+- Constraints de unicidade: cnpj, email, slug
+- Campo asaasApiKey opcional para integração futura
+
+---
+
 ## Stack Tecnológica
 
 ### Backend
