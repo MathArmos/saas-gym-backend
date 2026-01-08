@@ -32,17 +32,24 @@ enum SaasRole {
   DEVELOPER
 }
 
+enum TenantStatus {
+  ACTIVE
+  SUSPENDED
+  CANCELLED
+}
+
 model Tenant {
-  id          String   @id @default(uuid())
-  cnpj        String   @unique
+  id          String       @id @default(uuid())
+  cnpj        String       @unique
   name        String
-  email       String   @unique
+  email       String       @unique
   phone       String
-  slug        String   @unique
+  slug        String       @unique
   asaasApiKey String?
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  isActive    Boolean      @default(true)
+  status      TenantStatus @default(ACTIVE)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
 
   contractedPlans ContractedPlan[]
   admins          Admin[]
