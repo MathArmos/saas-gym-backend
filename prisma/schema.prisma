@@ -34,7 +34,6 @@ enum SaasRole {
 
 model Tenant {
   id          String   @id @default(uuid())
-  addressId   String
   cnpj        String   @unique
   name        String
   email       String   @unique

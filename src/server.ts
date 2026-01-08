@@ -1,14 +1,14 @@
 import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
-import routesPlans from "./routes";
+import routesTenant from "./routes/saas/index";
 
 
 dotenv.config();
 
 const server = express();
 
-server.use(routesPlans);
+server.use(routesTenant);
 
 server.use(cors());
 server.use(express.json());
