@@ -1,4 +1,4 @@
-import { ContractedPlanStatus } from '../enums';
+import { ContractedPlanStatus } from './enums';
 
 export interface ContractedPlan {
     id: string;

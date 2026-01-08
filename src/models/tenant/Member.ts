@@ -1,4 +1,4 @@
-import { Gender, MemberStatus, PaymentMethod } from '../enums';
+import { Gender, MemberStatus, PaymentMethod } from './enums';
 
 export interface Member {
     id: string;

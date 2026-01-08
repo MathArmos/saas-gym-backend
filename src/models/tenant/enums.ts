@@ -1,17 +1,3 @@
-// SaaS Context Enums
-export enum SaasRole {
-  SUPER_ADMIN = 'SUPER_ADMIN',
-  SUPPORT = 'SUPPORT',
-  DEVELOPER = 'DEVELOPER'
-}
-
-export enum ContractedPlanStatus {
-  ACTIVE = 'ACTIVE',
-  SUSPENDED = 'SUSPENDED',
-  CANCELLED = 'CANCELLED'
-}
-
-// Tenant Context Enums
 export enum TenantRole {
   ADMIN = 'ADMIN',
   MANAGER = 'MANAGER',

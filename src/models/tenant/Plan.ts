@@ -1,4 +1,4 @@
-import { PlanInterval } from '../enums';
+import { PlanInterval } from './enums';
 
 export interface Plan {
     id: string;

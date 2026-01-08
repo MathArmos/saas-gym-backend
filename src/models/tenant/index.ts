@@ -5,3 +5,4 @@ export * from './Plan';
 export * from './Modality';
 export * from './Payment';
 export * from './WebhookLog';
+export * from './enums';

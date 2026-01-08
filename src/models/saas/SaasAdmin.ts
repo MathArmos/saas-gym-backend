@@ -1,4 +1,4 @@
-import { SaasRole } from '../enums';
+import { SaasRole } from './enums';
 
 export interface SaasAdmin {
     id: string;

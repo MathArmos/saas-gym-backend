@@ -1,4 +1,4 @@
-import { TenantRole } from '../enums';
+import { TenantRole } from './enums';
 
 export interface User {
     id: string;
