@@ -2,8 +2,21 @@ import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
-class UserPrismaRepository {
-
+class TenantPrismaRepository {
+    
+    async create() {
+        const newTenant = await prisma.tenant.create({
+            data: {
+                id: '123',
+                cnpj: '00000000',
+                name: 'teste',
+                email: 'XXXXXXXXXXXXXXX',
+                phone: '44999999999',
+                slug: 'xxxx',
+                isActive: true
+            }
+        })
+    }
 }
 
-export default UserPrismaRepository;
+export default TenantPrismaRepository;
