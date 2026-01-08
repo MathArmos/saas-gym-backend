@@ -16,7 +16,8 @@ class TenantPrismaRepository {
                 isActive: true,
                 status: TenantStatus.ACTIVE
             }
-        })
+        });
+
     }
 }
 

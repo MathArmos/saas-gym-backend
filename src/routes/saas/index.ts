@@ -1,7 +1,10 @@
-import { Router, Request, Response } from "express";
+import { Router } from "express";
+import TenantController from "../../controllers/saas/TenantController";
 
 const routes = Router();
 
-routes.post('/api/saas/tenants', (Req: Request, Res: Response) => {Res.json({ status: 'sucess' })})
+const tenantController = new TenantController();
+
+routes.post('/api/saas/tenants', tenantController.createTenant);
 
 export default routes;

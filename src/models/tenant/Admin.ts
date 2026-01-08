@@ -3,6 +3,7 @@ import { TenantRole } from './enums';
 export interface Admin {
     id: string;
     tenantId: string;
+    cpf?: string;
     email: string;
     password: string;
     name: string;

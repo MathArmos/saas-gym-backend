@@ -109,6 +109,7 @@ enum ContractedPlanStatus {
 model Admin {
   id        String     @id @default(uuid())
   tenantId  String
+  cpf       String?
   email     String
   password  String
   name      String
@@ -121,6 +122,7 @@ model Admin {
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@unique([tenantId, email])
+  @@unique([tenantId, cpf])
   @@index([tenantId])
   @@map("admins")
 }
@@ -128,6 +130,7 @@ model Admin {
 model User {
   id        String     @id @default(uuid())
   tenantId  String
+  cpf       String?
   email     String
   password  String
   name      String
@@ -142,6 +145,7 @@ model User {
   paymentsMarkedBy  Payment[] @relation("MarkedAsPaidByUser")
 
   @@unique([tenantId, email])
+  @@unique([tenantId, cpf])
   @@index([tenantId])
   @@map("users")
 }
