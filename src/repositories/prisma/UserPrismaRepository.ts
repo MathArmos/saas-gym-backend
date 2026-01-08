@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, TenantStatus } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
@@ -13,7 +13,8 @@ class TenantPrismaRepository {
                 email: 'XXXXXXXXXXXXXXX',
                 phone: '44999999999',
                 slug: 'xxxx',
-                isActive: true
+                isActive: true,
+                status: TenantStatus.ACTIVE
             }
         })
     }
