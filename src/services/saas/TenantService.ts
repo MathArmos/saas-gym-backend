@@ -71,6 +71,24 @@ class TenantService {
         const updatedTenant = await this._inMemoryTenantRepository.update(id, data);
         return updatedTenant;
     }
+
+    async archiveTenant(id: string) {
+        const existingTenant = await this._inMemoryTenantRepository.findById(id);
+        
+        if (!existingTenant) {
+            throw new Error('Tenant não encontrado');
+        }
+        
+        if (!existingTenant.isActive) {
+            throw new Error('Tenant já está arquivado');
+        }
+        
+        const archivedTenant = await this._inMemoryTenantRepository.update(id, { 
+            isActive: false 
+        });
+        
+        return archivedTenant;
+    }
 }
 
 export default TenantService;
