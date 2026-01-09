@@ -40,6 +40,10 @@ class InMemoryTenantRepository {
         return this.tenants;
     }
 
+    async findById(id: string): Promise<Tenant | null> {
+        return this.tenants.find(item => item.id === id) || null;
+    }
+
 
 }
 

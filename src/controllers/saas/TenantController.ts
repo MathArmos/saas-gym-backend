@@ -28,6 +28,21 @@ class TenantController {
             return res.status(400).json({ error: err.message });
         }
     }
+
+    getTenantById = async (req: Request, res: Response) => {
+        try {
+            const { id } = req.params;
+            
+            if (!id) {
+                return res.status(400).json({ error: 'ID é obrigatório' });
+            }
+            
+            const result = await tenantService.getTenantById(id);
+            return res.status(200).json(result);
+        } catch (err: any) {
+            return res.status(404).json({ error: err.message });
+        }
+    }
 }
 
 export default TenantController;    

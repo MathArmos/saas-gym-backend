@@ -35,6 +35,16 @@ class TenantService {
         const tenants = await this._inMemoryTenantRepository.findAll();
         return tenants.filter(item => item.isActive);
     }
+
+    async getTenantById(id: string) {
+        const tenant = await this._inMemoryTenantRepository.findById(id);
+        
+        if (!tenant) {
+            throw new Error('Tenant não encontrado');
+        }
+        
+        return tenant;
+    }
 }
 
 export default TenantService;
