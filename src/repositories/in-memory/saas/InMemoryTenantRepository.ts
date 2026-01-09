@@ -36,6 +36,10 @@ class InMemoryTenantRepository {
         return this.tenants.find(item => item.slug === slug) || null;
     }
 
+    async findAll(): Promise<Tenant[]> {
+        return this.tenants;
+    }
+
 
 }
 

@@ -30,6 +30,11 @@ class TenantService {
 
         return createdTenant;
     }
+
+    async getAllTenants() {
+        const tenants = await this._inMemoryTenantRepository.findAll();
+        return tenants.filter(item => item.isActive);
+    }
 }
 
 export default TenantService;

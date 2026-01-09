@@ -13,7 +13,18 @@ class TenantController {
             const result = await tenantService.createTenant(req.body);
             
             return res.status(201).json(result);      
-        } catch (err:any) {
+        } catch (err: any) {
+            return res.status(400).json({ error: err.message });
+        }
+    }
+
+    getAllTenants = async (req: Request, res: Response) => {
+        try {
+            const result = await tenantService.getAllTenants();
+
+            return res.status(200).json(result);
+            
+        } catch (err: any) {
             return res.status(400).json({ error: err.message });
         }
     }
