@@ -1,9 +1,21 @@
 import { Request, Response } from "express";
 
+import { CreateTenantSchema } from "../schemas/saas/TenantSchema";
+
+import { tenantService } from "../../factories/saas/TenantServiceFactory";
+
 class TenantController {
     
-    async createTenant () {
-        
+    createTenant = async (req: Request, res: Response) => {
+        try {
+            await CreateTenantSchema.validate(req.body);
+
+            const result = await tenantService.createTenant(req.body);
+            
+            return res.status(201).json(result);      
+        } catch (err:any) {
+            return res.status(400).json({ error: err.message });
+        }
     }
 }
 

@@ -7,9 +7,18 @@ export interface Tenant {
     email: string;
     phone: string;
     slug: string;
-    asaasApiKey?: string;
+    asaasApiKey: string | null;
     isActive: boolean;
     status: TenantStatus;
     createdAt: Date;
     updatedAt: Date;
+}
+
+export interface CreateTenantData {
+    cnpj: string;
+    name: string;
+    email: string;
+    phone: string;
+    slug: string;
+    asaasApiKey?: string;
 }

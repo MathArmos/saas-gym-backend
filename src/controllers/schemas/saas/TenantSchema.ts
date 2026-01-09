@@ -1,9 +1,11 @@
-import { string, object } from "yup";
+import { string, object, InferType } from "yup";
 
 export const CreateTenantSchema = object().shape({
-    id: string().required(),
-    cnpj: string().required().min(11).max(12),
-    name: string().required(),
+    cnpj: string().required().length(14),
+    name: string().required().min(3),
     email: string().email().required(),
-    password: string().required().min(8).max(16)
+    phone: string().required().min(10),
+    slug: string().required().min(3)
 });
+
+export type ICreateTenant = InferType<typeof CreateTenantSchema>;

@@ -1,24 +1,21 @@
-import { PrismaClient, TenantStatus } from "@prisma/client";
+import { PrismaClient } from "@prisma/client";
+import { Tenant, CreateTenantData } from "../../../models/saas/Tenant";
+import { TenantStatus } from "../../../models/saas/enums";
 
-const prisma = new PrismaClient();
+class PrismaTenantRepository {
+    private prisma: PrismaClient;
 
-class TenantPrismaRepository {
+    constructor(prismaClient: PrismaClient) {
+        this.prisma = prismaClient;
+    }
     
-    async create() {
-        const newTenant = await prisma.tenant.create({
-            data: {
-                id: '123',
-                cnpj: '00000000',
-                name: 'teste',
-                email: 'XXXXXXXXXXXXXXX',
-                phone: '44999999999',
-                slug: 'xxxx',
-                isActive: true,
-                status: TenantStatus.ACTIVE
-            }
+    async create(data: CreateTenantData): Promise<Tenant> {
+        const tenant = await this.prisma.tenant.create({
+            data
         });
 
+        return tenant as Tenant;
     }
 }
 
-export default TenantPrismaRepository;
+export default PrismaTenantRepository;
