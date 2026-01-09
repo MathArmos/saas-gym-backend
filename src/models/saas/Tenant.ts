@@ -22,3 +22,13 @@ export interface CreateTenantData {
     slug: string;
     asaasApiKey?: string;
 }
+
+export interface UpdateTenantData {
+    name?: string;
+    email?: string;
+    phone?: string;
+    slug?: string;
+    asaasApiKey?: string;
+    isActive?: boolean;
+    status?: TenantStatus;
+}

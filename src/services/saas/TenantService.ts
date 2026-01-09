@@ -1,4 +1,5 @@
 import { ICreateTenant } from "../../controllers/schemas/saas/TenantSchema";
+import { UpdateTenantData } from "../../models/saas/Tenant";
 import InMemoryTenantRepository from "../../repositories/in-memory/saas/InMemoryTenantRepository";
 
 class TenantService {
@@ -44,6 +45,31 @@ class TenantService {
         }
         
         return tenant;
+    }
+
+    async updateTenant(id: string, data: UpdateTenantData) {
+        const existingTenant = await this._inMemoryTenantRepository.findById(id);
+        
+        if (!existingTenant) {
+            throw new Error('Tenant não encontrado');
+        }
+        
+        if (data.email && data.email !== existingTenant.email) {
+            const emailExists = await this._inMemoryTenantRepository.findByEmail(data.email);
+            if (emailExists) {
+                throw new Error('Email já cadastrado');
+            }
+        }
+        
+        if (data.slug && data.slug !== existingTenant.slug) {
+            const slugExists = await this._inMemoryTenantRepository.findBySlug(data.slug);
+            if (slugExists) {
+                throw new Error('Slug já cadastrado');
+            }
+        }
+        
+        const updatedTenant = await this._inMemoryTenantRepository.update(id, data);
+        return updatedTenant;
     }
 }
 

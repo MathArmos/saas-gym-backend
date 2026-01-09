@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 
-import { CreateTenantSchema } from "../schemas/saas/TenantSchema";
+import { CreateTenantSchema, UpdateTenantSchema } from "../schemas/saas/TenantSchema";
 
 import { tenantService } from "../../factories/saas/TenantServiceFactory";
 
@@ -43,6 +43,25 @@ class TenantController {
             return res.status(404).json({ error: err.message });
         }
     }
+
+    updateTenant = async (req: Request, res: Response) => {
+        try {
+            const { id } = req.params;
+            
+            if (!id) {
+                return res.status(400).json({ error: 'ID é obrigatório' });
+            }
+            
+            await UpdateTenantSchema.validate(req.body);
+            
+            const result = await tenantService.updateTenant(id, req.body);
+            return res.status(200).json(result);
+        } catch (err: any) {
+            return res.status(400).json({ error: err.message });
+        }
+    }
+
+    
 }
 
 export default TenantController;    
