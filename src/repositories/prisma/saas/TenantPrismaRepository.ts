@@ -1,6 +1,5 @@
 import { PrismaClient } from "@prisma/client";
 import { Tenant, CreateTenantData } from "../../../models/saas/Tenant";
-import { TenantStatus } from "../../../models/saas/enums";
 
 class PrismaTenantRepository {
     private prisma: PrismaClient;

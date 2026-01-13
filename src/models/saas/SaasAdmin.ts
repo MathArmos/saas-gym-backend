@@ -10,3 +10,19 @@ export interface SaasAdmin {
     createdAt: Date;
     updatedAt: Date;
 }
+
+export interface CreateSaasAdminData {
+    email: string;
+    password: string;
+    name: string;
+    role: SaasRole;
+}
+
+export interface UpdateSaasAdminData {
+    email?: string;
+    password?: string;
+    name?: string;
+    role?: SaasRole;
+}
+
+

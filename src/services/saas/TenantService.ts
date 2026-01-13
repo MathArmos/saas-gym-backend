@@ -1,5 +1,4 @@
-import { ICreateTenant } from "../../controllers/schemas/saas/TenantSchema";
-import { UpdateTenantData } from "../../models/saas/Tenant";
+import { ICreateTenant, IUpdateTenant } from "../../controllers/schemas/saas/TenantSchema";
 import InMemoryTenantRepository from "../../repositories/in-memory/saas/InMemoryTenantRepository";
 
 class TenantService {
@@ -47,7 +46,7 @@ class TenantService {
         return tenant;
     }
 
-    async updateTenant(id: string, data: UpdateTenantData) {
+    async updateTenant(id: string, data: IUpdateTenant) {
         const existingTenant = await this._inMemoryTenantRepository.findById(id);
         
         if (!existingTenant) {

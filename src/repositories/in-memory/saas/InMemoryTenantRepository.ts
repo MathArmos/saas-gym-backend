@@ -1,4 +1,5 @@
-import { Tenant, CreateTenantData, UpdateTenantData } from '../../../models/saas/Tenant';
+import { Tenant, CreateTenantData } from '../../../models/saas/Tenant';
+import { IUpdateTenant } from '../../../controllers/schemas/saas/TenantSchema';
 import { randomUUID } from 'crypto';
 import { TenantStatus } from '../../../models/saas/enums';
 
@@ -44,7 +45,7 @@ class InMemoryTenantRepository {
         return this.tenants.find(item => item.id === id) || null;
     }
 
-    async update(id: string, data: UpdateTenantData): Promise<Tenant | null> {
+    async update(id: string, data: IUpdateTenant): Promise<Tenant | null> {
         const index = this.tenants.findIndex(item => item.id === id);
         
         if (index === -1) {
