@@ -10,7 +10,7 @@ export enum TenantStatus {
   CANCELLED = 'CANCELLED'
 }
 
-export enum ContractedPlanStatus {
+export enum SubscriptionStatus {
   ACTIVE = 'ACTIVE',
   SUSPENDED = 'SUSPENDED',
   CANCELLED = 'CANCELLED'

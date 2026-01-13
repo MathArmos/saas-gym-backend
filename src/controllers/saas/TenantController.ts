@@ -36,8 +36,9 @@ class TenantController {
             if (!id) {
                 return res.status(400).json({ error: 'ID é obrigatório' });
             }
-            
+                        
             const result = await tenantService.getTenantById(id);
+            
             return res.status(200).json(result);
         } catch (err: any) {
             return res.status(404).json({ error: err.message });
@@ -55,6 +56,7 @@ class TenantController {
             await UpdateTenantSchema.validate(req.body);
             
             const result = await tenantService.updateTenant(id, req.body);
+            
             return res.status(200).json(result);
         } catch (err: any) {
             return res.status(400).json({ error: err.message });
@@ -70,6 +72,7 @@ class TenantController {
             }
             
             const result = await tenantService.archiveTenant(id);
+            
             return res.status(200).json(result);
         } catch (err: any) {
             return res.status(400).json({ error: err.message });

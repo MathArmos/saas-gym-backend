@@ -52,7 +52,7 @@ model Tenant {
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 
-  contractedPlans ContractedPlan[]
+  subscriptions Subscription[]
   admins          Admin[]
   users           User[]
   modalities      Modality[]
@@ -64,40 +64,42 @@ model Tenant {
   @@map("tenants")
 }
 
-model PaymentPlan {
+model SaasPlan {
   id             String   @id @default(uuid())
   name           String
   priceCents     Int
   paymentMethods String[]
   features       Json?
+  asaasProductId String?
   isActive       Boolean  @default(true)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  contractedPlans ContractedPlan[]
+  subscriptions Subscription[]
 
-  @@map("payment_plans")
+  @@map("saas_plans")
 }
 
-model ContractedPlan {
-  id            String                 @id @default(uuid())
-  tenantId      String
-  paymentPlanId String
-  status        ContractedPlanStatus   @default(ACTIVE)
-  startDate     DateTime               @default(now())
-  endDate       DateTime?
-  createdAt     DateTime               @default(now())
-  updatedAt     DateTime               @updatedAt
+model Subscription {
+  id                  String             @id @default(uuid())
+  tenantId            String
+  planId              String
+  status              SubscriptionStatus @default(ACTIVE)
+  startDate           DateTime           @default(now())
+  endDate             DateTime?
+  asaasSubscriptionId String?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
 
-  tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  paymentPlan PaymentPlan @relation(fields: [paymentPlanId], references: [id])
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  plan   SaasPlan @relation(fields: [planId], references: [id])
 
-  @@unique([tenantId, paymentPlanId])
+  @@unique([tenantId, planId])
   @@index([tenantId])
-  @@map("contracted_plans")
+  @@map("subscriptions")
 }
 
-enum ContractedPlanStatus {
+enum SubscriptionStatus {
   ACTIVE
   SUSPENDED
   CANCELLED
