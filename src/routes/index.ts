@@ -26,9 +26,13 @@ routes.get('/api/saas/admin/:id', saasAdminController.getSaasAdminById);
 routes.put('/api/saas/admin/:id', saasAdminController.updateSaasAdmin);
 routes.patch('/api/saas/admin/:id/archive', saasAdminController.archiveSaasAdmin);
 
-// ==== Create SaasPlan
+// ==== SaasPlan
+routes.post('/api/saas/plans', saasPlanController.createSaasPlan);
 
-routes.post('/api/saas/plan', saasPlanController.createSaasPlan);
+routes.get('/api/saas/plans', saasPlanController.getAllSaasPlans);
+routes.get('/api/saas/plans/:id', saasPlanController.getSaasPlanById);
 
+routes.put('/api/saas/plans/:id', saasPlanController.updateSaasPlan);
+routes.patch('/api/saas/plans/:id/archive', saasPlanController.archiveSaasPlan);
 
 export default routes;

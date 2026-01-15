@@ -65,19 +65,28 @@ model Tenant {
 }
 
 model SaasPlan {
-  id             String   @id @default(uuid())
+  id             String        @id @default(uuid())
   name           String
+  interval       SaasInterval
   priceCents     Int
   paymentMethods PaymentMethod[]
   features       Json?
   asaasProductId String?
-  isActive       Boolean  @default(true)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  isActive       Boolean       @default(true)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
   subscriptions Subscription[]
 
+  @@unique([name, interval])
   @@map("saas_plans")
+}
+
+enum SaasInterval {
+  MONTHLY
+  QUARTERLY
+  SEMIANNUALLY
+  YEARLY
 }
 
 enum SaasPaymentMethod {

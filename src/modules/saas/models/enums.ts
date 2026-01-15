@@ -23,3 +23,10 @@ export enum SaasPaymentMethod {
     DEBIT_CARD = 'DEBIT_CARD',
     UNDEFINED = 'UNDEFINED'
 }
+
+export enum SaasInterval {
+    MONTHLY = 'MONTHLY',
+    QUARTERLY = 'QUARTERLY',
+    SEMIANNUALLY = 'SEMIANNUALLY',
+    YEARLY = 'YEARLY'
+}

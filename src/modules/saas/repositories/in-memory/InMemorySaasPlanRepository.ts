@@ -1,4 +1,4 @@
-import { SaasPlan, CreateSaasPlanData } from "../../models";
+import { SaasPlan, CreateSaasPlanData, UpdateSaasPlanData, SaasInterval } from "../../models";
 import { randomUUID } from "crypto";
 
 class InMemorySaasPlanRepository {
@@ -8,6 +8,7 @@ class InMemorySaasPlanRepository {
     const saasPlan: SaasPlan = {
       id: randomUUID(),
       name: data.name,
+      interval: data.interval,
       priceCents: data.priceCents,
       paymentMethods: data.paymentMethods,
       features: data.features ?? null,
@@ -29,20 +30,34 @@ class InMemorySaasPlanRepository {
     return this.saasPlans.find(plan => plan.id === id) || null;
   }
 
-  async update(id: string, data: Partial<SaasPlan>): Promise<SaasPlan | null> {
+  async findByNameAndInterval(name: string, interval: SaasInterval): Promise<SaasPlan | null> {
+    return this.saasPlans.find(
+      plan => plan.name === name && plan.interval === interval
+    ) || null;
+  }
+
+  async update(id: string, data: UpdateSaasPlanData): Promise<SaasPlan | null> {
     const index = this.saasPlans.findIndex(plan => plan.id === id);
     if (index === -1) {
       return null;
     }
 
-    const updatedPlan = {
-      ...this.saasPlans[index],
-      ...data,
+    const currentPlan = this.saasPlans[index]!;
+    const updatedPlan: SaasPlan = {
+      id: currentPlan.id,
+      name: data.name ?? currentPlan.name,
+      interval: data.interval ?? currentPlan.interval,
+      priceCents: data.priceCents ?? currentPlan.priceCents,
+      paymentMethods: data.paymentMethods ?? currentPlan.paymentMethods,
+      features: data.features !== undefined ? data.features : currentPlan.features,
+      asaasProductId: data.asaasProductId !== undefined ? data.asaasProductId : currentPlan.asaasProductId,
+      isActive: data.isActive ?? currentPlan.isActive,
+      createdAt: currentPlan.createdAt,
       updatedAt: new Date()
-    } as SaasPlan;
+    };
 
     this.saasPlans[index] = updatedPlan;
-    return this.saasPlans[index] ?? null;
+    return updatedPlan;
   }
 }
 

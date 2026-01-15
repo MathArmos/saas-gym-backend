@@ -1,6 +1,9 @@
+import { SaasInterval } from './enums';
+
 export interface SaasPlan {
     id: string;
     name: string;
+    interval: SaasInterval;
     priceCents: number;
     paymentMethods: string[];
     features: any | null;
@@ -12,6 +15,7 @@ export interface SaasPlan {
 
 export interface CreateSaasPlanData {
     name: string;
+    interval: SaasInterval;
     priceCents: number;
     paymentMethods: string[];
     features?: any;
@@ -20,6 +24,7 @@ export interface CreateSaasPlanData {
 
 export interface UpdateSaasPlanData {
     name?: string;
+    interval?: SaasInterval;
     priceCents?: number;
     paymentMethods?: string[];
     features?: any;
