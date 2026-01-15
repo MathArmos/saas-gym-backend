@@ -1,10 +1,13 @@
-import { ICreateTenant, IUpdateTenant } from "../schemas/TenantSchema";
+import { ICreateTenant, IUpdateTenant } from "../controllers/schemas/TenantSchema";
 import InMemoryTenantRepository from "../repositories/in-memory/InMemoryTenantRepository";
+import { AsaasCustomerService } from "../../../shared/integrations/asaas";
 
 class TenantService {
-    
+
     constructor(
-        private readonly _inMemoryTenantRepository: InMemoryTenantRepository) {}
+        private readonly _inMemoryTenantRepository: InMemoryTenantRepository,
+        private readonly _asaasCustomerService: AsaasCustomerService
+    ) {}
 
     async createTenant(data: ICreateTenant) {
 
@@ -20,13 +23,24 @@ class TenantService {
             throw new Error('Email já cadastrado');
         }
 
-        const existingSlug = await this._inMemoryTenantRepository.findBySlug(data.slug);        
-        
+        const existingSlug = await this._inMemoryTenantRepository.findBySlug(data.slug);
+
         if (existingSlug) {
             throw new Error('Slug já cadastrado');
         }
 
-        const createdTenant = await this._inMemoryTenantRepository.create(data);
+        const asaasCustomer = await this._asaasCustomerService.create({
+            name: data.name,
+            cpfCnpj: data.cnpj,
+            email: data.email,
+            mobilePhone: data.phone.replace(/\D/g, ''),
+            externalReference: data.slug
+        });
+
+        const createdTenant = await this._inMemoryTenantRepository.create({
+            ...data,
+            asaasCustomerId: asaasCustomer.id
+        });
 
         return createdTenant;
     }

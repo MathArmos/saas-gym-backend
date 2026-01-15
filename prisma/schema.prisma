@@ -40,26 +40,32 @@ enum TenantStatus {
 }
 
 model Tenant {
-  id          String       @id @default(uuid())
-  cnpj        String       @unique
-  name        String
-  email       String       @unique
-  phone       String
-  slug        String       @unique
-  asaasApiKey String?
-  isActive    Boolean      @default(true)
-  status      TenantStatus @default(ACTIVE)
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  id              String       @id @default(uuid())
+  cnpj            String       @unique
+  name            String
+  email           String       @unique
+  phone           String
+  slug            String       @unique
+  asaasApiKey     String?
+  asaasCustomerId String?
+  postalCode      String?
+  address         String?
+  addressNumber   String?
+  province        String?
+  city            String?
+  isActive        Boolean      @default(true)
+  status          TenantStatus @default(ACTIVE)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
 
   subscriptions Subscription[]
-  admins          Admin[]
-  users           User[]
-  modalities      Modality[]
-  plans           Plan[]
-  members         Member[]
-  payments        Payment[]
-  webhookLogs     WebhookLog[]
+  admins        Admin[]
+  users         User[]
+  modalities    Modality[]
+  plans         Plan[]
+  members       Member[]
+  payments      Payment[]
+  webhookLogs   WebhookLog[]
 
   @@map("tenants")
 }
