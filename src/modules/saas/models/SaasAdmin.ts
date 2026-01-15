@@ -1,11 +1,9 @@
-import { SaasRole } from './enums';
-
 export interface SaasAdmin {
     id: string;
     email: string;
     password: string;
     name: string;
-    role: SaasRole;
+    role: string;
     isActive: boolean;
     createdAt: Date;
     updatedAt: Date;
@@ -15,14 +13,12 @@ export interface CreateSaasAdminData {
     email: string;
     password: string;
     name: string;
-    role: SaasRole;
+    role: string;
 }
 
 export interface UpdateSaasAdminData {
     email?: string;
     password?: string;
     name?: string;
-    role?: SaasRole;
+    role?: string;
 }
-
-

@@ -1,11 +1,13 @@
 import { Router } from "express";
-import TenantController from "../../controllers/saas/TenantController";
-import SaasAdminController from "../../controllers/saas/SaasAdminController";
+import TenantController from "../controllers/TenantController";
+import SaasAdminController from "../controllers/SaasAdminController";
+import SaasPlanController from "../controllers/SaasPlanController";
 
 const routes = Router();
 
 const tenantController = new TenantController();
 const saasAdminController = new SaasAdminController();
+const saasPlanController = new SaasPlanController();
 //==== Create Tenant
 routes.post('/api/saas/tenants', tenantController.createTenant);
 
@@ -23,5 +25,10 @@ routes.get('/api/saas/admin/:id', saasAdminController.getSaasAdminById);
 
 routes.put('/api/saas/admin/:id', saasAdminController.updateSaasAdmin);
 routes.patch('/api/saas/admin/:id/archive', saasAdminController.archiveSaasAdmin);
+
+// ==== Create SaasPlan
+
+routes.post('/api/saas/plan', saasPlanController.createSaasPlan);
+
 
 export default routes;

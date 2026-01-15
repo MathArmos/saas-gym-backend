@@ -1,13 +1,11 @@
-import { SubscriptionStatus } from './enums';
-
 export interface Subscription {
     id: string;
     tenantId: string;
     planId: string;
-    status: SubscriptionStatus;
+    status: string;
     startDate: Date;
-    endDate?: Date;
-    asaasSubscriptionId?: string;
+    endDate: Date | null;
+    asaasSubscriptionId: string | null;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -15,9 +13,13 @@ export interface Subscription {
 export interface CreateSubscriptionData {
     tenantId: string;
     planId: string;
+    startDate?: Date;
+    endDate?: Date;
+    asaasSubscriptionId?: string;
 }
 
 export interface UpdateSubscriptionData {
-    status?: SubscriptionStatus;
+    status?: string;
     endDate?: Date;
+    asaasSubscriptionId?: string;
 }

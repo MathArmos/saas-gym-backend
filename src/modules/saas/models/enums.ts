@@ -1,0 +1,25 @@
+export enum SaasRole {
+    SUPER_ADMIN = 'SUPER_ADMIN',
+    SUPPORT = 'SUPPORT',
+    DEVELOPER = 'DEVELOPER'
+}
+
+export enum TenantStatus {
+    ACTIVE = 'ACTIVE',
+    SUSPENDED = 'SUSPENDED',
+    CANCELLED = 'CANCELLED'
+}
+
+export enum SubscriptionStatus {
+    ACTIVE = 'ACTIVE',
+    SUSPENDED = 'SUSPENDED',
+    CANCELLED = 'CANCELLED'
+}
+
+export enum SaasPaymentMethod {
+    BOLETO = 'BOLETO',
+    CREDIT_CARD = 'CREDIT_CARD',
+    PIX = 'PIX',
+    DEBIT_CARD = 'DEBIT_CARD',
+    UNDEFINED = 'UNDEFINED'
+}

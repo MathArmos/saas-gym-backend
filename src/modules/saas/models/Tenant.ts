@@ -1,5 +1,3 @@
-import { TenantStatus } from './enums';
-
 export interface Tenant {
     id: string;
     cnpj: string;
@@ -9,7 +7,7 @@ export interface Tenant {
     slug: string;
     asaasApiKey: string | null;
     isActive: boolean;
-    status: TenantStatus;
+    status: string;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -30,5 +28,5 @@ export interface UpdateTenantData {
     slug?: string;
     asaasApiKey?: string;
     isActive?: boolean;
-    status?: TenantStatus;
+    status?: string;
 }

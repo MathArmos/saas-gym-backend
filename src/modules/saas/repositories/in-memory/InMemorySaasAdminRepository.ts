@@ -1,6 +1,6 @@
-import { SaasAdmin, CreateSaasAdminData } from "../../../models/saas";
 import { randomUUID } from 'crypto';
-import { SaasRole } from '../../../models/saas/enums';
+import { SaasRole, SaasAdmin, CreateSaasAdminData } from '../../models';
+
 
 class InMemorySaasAdminRepository {
     private saasAdmins: SaasAdmin[] = [
@@ -60,6 +60,7 @@ class InMemorySaasAdminRepository {
 
         return this.saasAdmins[index] ?? null;
     }   
+    
     
 
 }

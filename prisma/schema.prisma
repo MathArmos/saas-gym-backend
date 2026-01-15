@@ -68,7 +68,7 @@ model SaasPlan {
   id             String   @id @default(uuid())
   name           String
   priceCents     Int
-  paymentMethods String[]
+  paymentMethods PaymentMethod[]
   features       Json?
   asaasProductId String?
   isActive       Boolean  @default(true)
@@ -78,6 +78,14 @@ model SaasPlan {
   subscriptions Subscription[]
 
   @@map("saas_plans")
+}
+
+enum SaasPaymentMethod {
+  BOLETO
+  CREDIT_CARD
+  PIX
+  DEBIT_CARD
+  UNDEFINED
 }
 
 model Subscription {

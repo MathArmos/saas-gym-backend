@@ -1,7 +1,6 @@
-import { ICreateSaasAdmin, IUpdateSaasAdmin } from "../../controllers/schemas/saas/SaasAdminSchema";
-import InMemorySaasAdminRepository from "../../repositories/in-memory/saas/InMemorySaasAdminRepository";
-import { SaasRole } from "../../models/saas/enums";
-import { SaasAdmin } from "../../models/saas";
+import { ICreateSaasAdmin, IUpdateSaasAdmin } from "../controllers/schemas/SaasAdminSchema";
+import InMemorySaasAdminRepository from "../repositories/in-memory/InMemorySaasAdminRepository";
+import { SaasRole } from "../models";
 
 class SaasAdminService {
     

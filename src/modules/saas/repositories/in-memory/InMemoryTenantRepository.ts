@@ -1,7 +1,6 @@
-import { Tenant, CreateTenantData } from '../../../models/saas/Tenant';
-import { IUpdateTenant } from '../../../controllers/schemas/saas/TenantSchema';
 import { randomUUID } from 'crypto';
-import { TenantStatus } from '../../../models/saas/enums';
+import { Tenant, CreateTenantData, TenantStatus } from '../../models';
+import { IUpdateTenant } from '../../controllers/schemas/TenantSchema';
 
 class InMemoryTenantRepository {
     private tenants: Tenant[] = [];

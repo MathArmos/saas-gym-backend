@@ -1,8 +1,8 @@
 import { Request, Response } from "express";
 
-import { CreateTenantSchema, UpdateTenantSchema } from "../schemas/saas/TenantSchema";
+import { CreateTenantSchema, UpdateTenantSchema } from "./schemas/TenantSchema";
 
-import { tenantService } from "../../factories/saas/TenantServiceFactory";
+import { tenantService } from "../factories/TenantServiceFactory";
 
 class TenantController {
     

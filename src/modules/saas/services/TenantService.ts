@@ -1,5 +1,5 @@
-import { ICreateTenant, IUpdateTenant } from "../../controllers/schemas/saas/TenantSchema";
-import InMemoryTenantRepository from "../../repositories/in-memory/saas/InMemoryTenantRepository";
+import { ICreateTenant, IUpdateTenant } from "../controllers/schemas/TenantSchema";
+import InMemoryTenantRepository from "../repositories/in-memory/InMemoryTenantRepository";
 
 class TenantService {
     
