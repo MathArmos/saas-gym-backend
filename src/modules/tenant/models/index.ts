@@ -7,6 +7,3 @@ export * from './Modality';
 export * from './Payment';
 export * from './WebhookLog';
 export * from './enums';
-
-// SAAS Models (Administração da Plataforma)
-export * from './saas';

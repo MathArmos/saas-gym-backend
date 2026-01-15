@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 
-import { UpdateSaasAdminSchema, CreateSaasAdminSchema } from "./schemas/SaasAdminSchema";
+import { UpdateSaasAdminSchema, CreateSaasAdminSchema } from "../schemas/SaasAdminSchema";
 
 import { saasAdminService } from "../factories/SaasAdminServiceFactory";
 class SaasAdminController {

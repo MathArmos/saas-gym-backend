@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 
-import { CreateTenantSchema, UpdateTenantSchema } from "./schemas/TenantSchema";
+import { CreateTenantSchema, UpdateTenantSchema } from "../schemas/TenantSchema";
 
 import { tenantService } from "../factories/TenantServiceFactory";
 

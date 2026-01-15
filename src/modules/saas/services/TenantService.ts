@@ -1,4 +1,4 @@
-import { ICreateTenant, IUpdateTenant } from "../controllers/schemas/TenantSchema";
+import { ICreateTenant, IUpdateTenant } from "../schemas/TenantSchema";
 import InMemoryTenantRepository from "../repositories/in-memory/InMemoryTenantRepository";
 
 class TenantService {

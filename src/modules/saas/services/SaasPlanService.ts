@@ -1,5 +1,5 @@
 import InMemorySaasPlanRepository from "../repositories/in-memory/InMemorySaasPlanRepository";
-import { ICreateSaasPlan } from "../controllers/schemas/SaasPlanSchema";
+import { ICreateSaasPlan } from "../schemas/SaasPlanSchema";
 
 class SaasPlanService {
     

@@ -1,7 +1,7 @@
 import { Router } from "express";
-import TenantController from "../controllers/TenantController";
-import SaasAdminController from "../controllers/SaasAdminController";
-import SaasPlanController from "../controllers/SaasPlanController";
+import TenantController from "../modules/saas/controllers/TenantController";
+import SaasAdminController from "../modules/saas/controllers/SaasAdminController";
+import SaasPlanController from "../modules/saas/controllers/SaasPlanController";
 
 const routes = Router();
 

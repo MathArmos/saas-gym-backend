@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { CreateSaasPlanSchema } from "./schemas/SaasPlanSchema";
+import { CreateSaasPlanSchema } from "../schemas/SaasPlanSchema";
 
 class SaasPlan {
     

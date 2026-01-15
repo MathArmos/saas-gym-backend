@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto';
 import { Tenant, CreateTenantData, TenantStatus } from '../../models';
-import { IUpdateTenant } from '../../controllers/schemas/TenantSchema';
+import { IUpdateTenant } from '../../schemas/TenantSchema';
 
 class InMemoryTenantRepository {
     private tenants: Tenant[] = [];
