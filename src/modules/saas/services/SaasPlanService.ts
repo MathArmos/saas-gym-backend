@@ -1,5 +1,5 @@
 import InMemorySaasPlanRepository from "../repositories/in-memory/InMemorySaasPlanRepository";
-import { ICreateSaasPlan, IUpdateSaasPlan } from "../schemas/SaasPlanSchema";
+import { ICreateSaasPlan, IUpdateSaasPlan } from "../controllers/schemas/SaasPlanSchema";
 import { SaasInterval } from "../models";
 
 class SaasPlanService {

@@ -1,12 +1,12 @@
 import { Request, Response } from "express";
-import { CreateSaasPlanSchema, UpdateSaasPlanSchema } from "../schemas/SaasPlanSchema";
+import { CreateSaasPlanData, UpdateSaasPlanData } from "./schemas/SaasPlanSchema";
 import { saasPlanService } from "../factories/SaasPlanServiceFactory";
 
 class SaasPlanController {
 
     createSaasPlan = async (req: Request, res: Response) => {
         try {
-            await CreateSaasPlanSchema.validate(req.body);
+            await CreateSaasPlanData.validate(req.body);
 
             const result = await saasPlanService.createSaasPlan(req.body);
 
@@ -50,7 +50,7 @@ class SaasPlanController {
                 return res.status(400).json({ error: 'ID é obrigatório' });
             }
 
-            await UpdateSaasPlanSchema.validate(req.body);
+            await UpdateSaasPlanData.validate(req.body);
 
             const result = await saasPlanService.updateSaasPlan(id, req.body);
 

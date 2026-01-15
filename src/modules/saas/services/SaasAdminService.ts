@@ -1,4 +1,4 @@
-import { ICreateSaasAdmin, IUpdateSaasAdmin } from "../schemas/SaasAdminSchema";
+import { ICreateSaasAdmin, IUpdateSaasAdmin } from "../controllers/schemas/SaasAdminSchema";
 import InMemorySaasAdminRepository from "../repositories/in-memory/InMemorySaasAdminRepository";
 import { SaasRole } from "../models";
 

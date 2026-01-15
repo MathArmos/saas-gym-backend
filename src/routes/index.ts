@@ -2,12 +2,14 @@ import { Router } from "express";
 import TenantController from "../modules/saas/controllers/TenantController";
 import SaasAdminController from "../modules/saas/controllers/SaasAdminController";
 import SaasPlanController from "../modules/saas/controllers/SaasPlanController";
+import SaasSubscriptionController from "../modules/saas/controllers/SaasSubscriptionController";
 
 const routes = Router();
 
 const tenantController = new TenantController();
 const saasAdminController = new SaasAdminController();
 const saasPlanController = new SaasPlanController();
+const saasSubscriptionController = new SaasSubscriptionController();
 //==== Create Tenant
 routes.post('/api/saas/tenants', tenantController.createTenant);
 
@@ -34,5 +36,8 @@ routes.get('/api/saas/plans/:id', saasPlanController.getSaasPlanById);
 
 routes.put('/api/saas/plans/:id', saasPlanController.updateSaasPlan);
 routes.patch('/api/saas/plans/:id/archive', saasPlanController.archiveSaasPlan);
+
+// ==== Subscription
+routes.post('/api/saas/subscription', saasSubscriptionController.createSaasSubscription);
 
 export default routes;

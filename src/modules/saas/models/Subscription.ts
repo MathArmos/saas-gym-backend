@@ -10,7 +10,7 @@ export interface Subscription {
     updatedAt: Date;
 }
 
-export interface CreateSubscriptionData {
+export interface CreateSaasSubscriptionData {
     tenantId: string;
     planId: string;
     startDate?: Date;
@@ -18,7 +18,7 @@ export interface CreateSubscriptionData {
     asaasSubscriptionId?: string;
 }
 
-export interface UpdateSubscriptionData {
+export interface UpdateSaasSubscriptionData {
     status?: string;
     endDate?: Date;
     asaasSubscriptionId?: string;

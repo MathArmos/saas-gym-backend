@@ -1,6 +1,6 @@
 import { string, object, number, array, InferType, boolean } from "yup";
 
-export const CreateSaasPlanSchema = object().shape({
+export const CreateSaasPlanData = object().shape({
     name: string().required("Nome é obrigatório").min(3),
     interval: string().required("Intervalo é obrigatório").oneOf(
         ['MONTHLY', 'QUARTERLY', 'SEMIANNUALLY', 'YEARLY'],
@@ -15,7 +15,7 @@ export const CreateSaasPlanSchema = object().shape({
     asaasProductId: string().optional(),
 });
 
-export const UpdateSaasPlanSchema = object().shape({
+export const UpdateSaasPlanData = object().shape({
     name: string().min(3),
     interval: string().oneOf(
         ['MONTHLY', 'QUARTERLY', 'SEMIANNUALLY', 'YEARLY'],
@@ -30,5 +30,5 @@ export const UpdateSaasPlanSchema = object().shape({
     isActive: boolean(),
 }).noUnknown(true, 'Campos desconhecidos não são permitidos');
 
-export type ICreateSaasPlan = InferType<typeof CreateSaasPlanSchema>;
-export type IUpdateSaasPlan = InferType<typeof UpdateSaasPlanSchema>;
+export type ICreateSaasPlan = InferType<typeof CreateSaasPlanData>;
+export type IUpdateSaasPlan = InferType<typeof UpdateSaasPlanData>;
