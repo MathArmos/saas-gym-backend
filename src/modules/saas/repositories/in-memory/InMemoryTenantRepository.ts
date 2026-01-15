@@ -1,6 +1,5 @@
 import { randomUUID } from 'crypto';
-import { Tenant, CreateTenantData, TenantStatus } from '../../models';
-import { IUpdateTenant } from '../../schemas/TenantSchema';
+import { Tenant, CreateTenantData, UpdateTenantData, TenantStatus } from '../../models';
 
 class InMemoryTenantRepository {
     private tenants: Tenant[] = [];
@@ -44,25 +43,30 @@ class InMemoryTenantRepository {
         return this.tenants.find(item => item.id === id) || null;
     }
 
-    async update(id: string, data: IUpdateTenant): Promise<Tenant | null> {
+    async update(id: string, data: UpdateTenantData): Promise<Tenant | null> {
         const index = this.tenants.findIndex(item => item.id === id);
-        
         if (index === -1) {
             return null;
         }
-        
-        const updatedTenant = {
-            ...this.tenants[index],
-            ...data,
+
+        const currentTenant = this.tenants[index]!;
+        const updatedTenant: Tenant = {
+            id: currentTenant.id,
+            cnpj: currentTenant.cnpj,
+            name: data.name ?? currentTenant.name,
+            email: data.email ?? currentTenant.email,
+            phone: data.phone ?? currentTenant.phone,
+            slug: data.slug ?? currentTenant.slug,
+            asaasApiKey: data.asaasApiKey !== undefined ? data.asaasApiKey : currentTenant.asaasApiKey,
+            isActive: data.isActive ?? currentTenant.isActive,
+            status: data.status ?? currentTenant.status,
+            createdAt: currentTenant.createdAt,
             updatedAt: new Date()
-        } as Tenant;
-        
+        };
+
         this.tenants[index] = updatedTenant;
-        
-        return this.tenants[index] ?? null;
+        return updatedTenant;
     }
-
-
 }
 
 export default InMemoryTenantRepository;

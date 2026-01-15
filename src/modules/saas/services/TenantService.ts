@@ -48,26 +48,36 @@ class TenantService {
 
     async updateTenant(id: string, data: IUpdateTenant) {
         const existingTenant = await this._inMemoryTenantRepository.findById(id);
-        
+
         if (!existingTenant) {
             throw new Error('Tenant não encontrado');
         }
-        
+
         if (data.email && data.email !== existingTenant.email) {
             const emailExists = await this._inMemoryTenantRepository.findByEmail(data.email);
             if (emailExists) {
                 throw new Error('Email já cadastrado');
             }
         }
-        
+
         if (data.slug && data.slug !== existingTenant.slug) {
             const slugExists = await this._inMemoryTenantRepository.findBySlug(data.slug);
             if (slugExists) {
                 throw new Error('Slug já cadastrado');
             }
         }
-        
-        const updatedTenant = await this._inMemoryTenantRepository.update(id, data);
+
+        const updateData: Parameters<typeof this._inMemoryTenantRepository.update>[1] = {};
+
+        if (data.name !== undefined) updateData.name = data.name;
+        if (data.email !== undefined) updateData.email = data.email;
+        if (data.phone !== undefined) updateData.phone = data.phone;
+        if (data.slug !== undefined) updateData.slug = data.slug;
+        if (data.asaasApiKey !== undefined) updateData.asaasApiKey = data.asaasApiKey;
+        if (data.isActive !== undefined) updateData.isActive = data.isActive;
+        if (data.status !== undefined) updateData.status = data.status;
+
+        const updatedTenant = await this._inMemoryTenantRepository.update(id, updateData);
         return updatedTenant;
     }
 

@@ -21,4 +21,5 @@ export interface UpdateSaasAdminData {
     password?: string;
     name?: string;
     role?: string;
+    isActive?: boolean;
 }
