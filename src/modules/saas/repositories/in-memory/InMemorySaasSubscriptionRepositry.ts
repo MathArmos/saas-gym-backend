@@ -12,7 +12,7 @@ class InMemorySaasSubscriptionRepository {
             status: SubscriptionStatus.PENDING,
             startDate: data.startDate ?? new Date(),
             endDate: data.endDate ?? null,
-            asaasSubscriptionId: data.asaasSubscriptionId ?? null,
+            gatewaySubscriptionId: data.gatewaySubscriptionId ?? null,
             createdAt: new Date(),
             updatedAt: new Date()
         };
@@ -39,8 +39,8 @@ class InMemorySaasSubscriptionRepository {
         ) || null;
     }
 
-    async findByAsaasSubscriptionId(asaasSubscriptionId: string): Promise<Subscription | null> {
-        return this.subscriptions.find(item => item.asaasSubscriptionId === asaasSubscriptionId) || null;
+    async findByGatewaySubscriptionId(gatewaySubscriptionId: string): Promise<Subscription | null> {
+        return this.subscriptions.find(item => item.gatewaySubscriptionId === gatewaySubscriptionId) || null;
     }
 
     async update(id: string, data: UpdateSaasSubscriptionData): Promise<Subscription | null> {
@@ -55,7 +55,7 @@ class InMemorySaasSubscriptionRepository {
             status: data.status ?? current.status,
             startDate: current.startDate,
             endDate: data.endDate !== undefined ? data.endDate : current.endDate,
-            asaasSubscriptionId: data.asaasSubscriptionId !== undefined ? data.asaasSubscriptionId : current.asaasSubscriptionId,
+            gatewaySubscriptionId: data.gatewaySubscriptionId !== undefined ? data.gatewaySubscriptionId : current.gatewaySubscriptionId,
             createdAt: current.createdAt,
             updatedAt: new Date()
         };

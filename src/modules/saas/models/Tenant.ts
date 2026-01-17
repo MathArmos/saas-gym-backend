@@ -5,8 +5,8 @@ export interface Tenant {
     email: string;
     phone: string;
     slug: string;
-    asaasApiKey: string | null;
-    asaasCustomerId: string | null;
+    gatewayApiKey: string | null;
+    gatewayCustomerId: string | null;
     postalCode: string | null;
     address: string | null;
     addressNumber: string | null;
@@ -24,8 +24,8 @@ export interface CreateTenantData {
     email: string;
     phone: string;
     slug: string;
-    asaasApiKey?: string;
-    asaasCustomerId?: string;
+    gatewayApiKey?: string;
+    gatewayCustomerId?: string;
     postalCode?: string;
     address?: string;
     addressNumber?: string;
@@ -38,8 +38,8 @@ export interface UpdateTenantData {
     email?: string;
     phone?: string;
     slug?: string;
-    asaasApiKey?: string;
-    asaasCustomerId?: string;
+    gatewayApiKey?: string;
+    gatewayCustomerId?: string;
     postalCode?: string;
     address?: string;
     addressNumber?: string;

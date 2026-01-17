@@ -39,7 +39,7 @@ class TenantService {
 
         const createdTenant = await this._inMemoryTenantRepository.create({
             ...data,
-            asaasCustomerId: gatewayCustomer.id
+            gatewayCustomerId: gatewayCustomer.id
         });
 
         return createdTenant;
@@ -88,7 +88,7 @@ class TenantService {
         if (data.email !== undefined) updateData.email = data.email;
         if (data.phone !== undefined) updateData.phone = data.phone;
         if (data.slug !== undefined) updateData.slug = data.slug;
-        if (data.asaasApiKey !== undefined) updateData.asaasApiKey = data.asaasApiKey;
+        if (data.gatewayApiKey !== undefined) updateData.gatewayApiKey = data.gatewayApiKey;
         if (data.isActive !== undefined) updateData.isActive = data.isActive;
         if (data.status !== undefined) updateData.status = data.status;
 

@@ -21,7 +21,7 @@ class SaasSubscriptionService {
             throw new Error('Tenant não encontrado');
         }
 
-        if (!tenant.asaasCustomerId) {
+        if (!tenant.gatewayCustomerId) {
             throw new Error('Tenant não possui customerId do gateway de pagamento');
         }
 
@@ -46,7 +46,7 @@ class SaasSubscriptionService {
         const startDate = today.toISOString().split('T')[0]!;
 
         const gatewaySubscription = await this._subscriptionGateway.createSubscription({
-            customerId: tenant.asaasCustomerId,
+            customerId: tenant.gatewayCustomerId,
             billingType: data.billingType as BillingType,
             value: plan.priceCents / 100,
             cycle: plan.interval as BillingCycle,
@@ -58,7 +58,7 @@ class SaasSubscriptionService {
             tenantId: data.tenantId,
             planId: data.planId,
             startDate: today,
-            asaasSubscriptionId: gatewaySubscription.id
+            gatewaySubscriptionId: gatewaySubscription.id
         });
 
         return subscription;
@@ -104,8 +104,8 @@ class SaasSubscriptionService {
             throw new Error('Assinatura já está cancelada');
         }
 
-        if (subscription.asaasSubscriptionId) {
-            await this._subscriptionGateway.cancelSubscription(subscription.asaasSubscriptionId);
+        if (subscription.gatewaySubscriptionId) {
+            await this._subscriptionGateway.cancelSubscription(subscription.gatewaySubscriptionId);
         }
 
         const cancelled = await this._subscriptionRepository.update(id, {

@@ -12,7 +12,7 @@ class InMemorySaasPlanRepository {
       priceCents: data.priceCents,
       paymentMethods: data.paymentMethods,
       features: data.features ?? null,
-      asaasProductId: data.asaasProductId ?? null,
+      gatewayProductId: data.gatewayProductId ?? null,
       isActive: true,
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -50,7 +50,7 @@ class InMemorySaasPlanRepository {
       priceCents: data.priceCents ?? currentPlan.priceCents,
       paymentMethods: data.paymentMethods ?? currentPlan.paymentMethods,
       features: data.features !== undefined ? data.features : currentPlan.features,
-      asaasProductId: data.asaasProductId !== undefined ? data.asaasProductId : currentPlan.asaasProductId,
+      gatewayProductId: data.gatewayProductId !== undefined ? data.gatewayProductId : currentPlan.gatewayProductId,
       isActive: data.isActive ?? currentPlan.isActive,
       createdAt: currentPlan.createdAt,
       updatedAt: new Date()

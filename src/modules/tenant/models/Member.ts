@@ -17,8 +17,8 @@ export interface Member {
     membershipExpiresAt?: Date;
     status: MemberStatus;
     paymentMethod: PaymentMethod;
-    asaasCustomerId?: string;
-    asaasSubscriptionId?: string;
+    gatewayCustomerId?: string;
+    gatewaySubscriptionId?: string;
     createdByUserId?: string;
     createdAt: Date;
     updatedAt: Date;

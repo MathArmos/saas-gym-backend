@@ -46,8 +46,8 @@ model Tenant {
   email           String       @unique
   phone           String
   slug            String       @unique
-  asaasApiKey     String?
-  asaasCustomerId String?
+  gatewayApiKey     String?
+  gatewayCustomerId String?
   postalCode      String?
   address         String?
   addressNumber   String?
@@ -77,7 +77,7 @@ model SaasPlan {
   priceCents     Int
   paymentMethods PaymentMethod[]
   features       Json?
-  asaasProductId String?
+  gatewayProductId String?
   isActive       Boolean       @default(true)
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
@@ -109,9 +109,9 @@ model Subscription {
   planId              String
   status              SubscriptionStatus @default(PENDING)
   startDate           DateTime           @default(now())
-  endDate             DateTime?
-  asaasSubscriptionId String?
-  createdAt           DateTime           @default(now())
+  endDate               DateTime?
+  gatewaySubscriptionId String?
+  createdAt             DateTime           @default(now())
   updatedAt           DateTime           @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -246,9 +246,9 @@ model Member {
   membershipExpiresAt DateTime?
   status              MemberStatus  @default(PENDING)
   paymentMethod       PaymentMethod
-  asaasCustomerId     String?
-  asaasSubscriptionId String?
-  createdByUserId     String?
+  gatewayCustomerId     String?
+  gatewaySubscriptionId String?
+  createdByUserId       String?
   createdAt           DateTime      @default(now())
   updatedAt           DateTime      @updatedAt
 
@@ -295,8 +295,8 @@ model Payment {
   dueDate         DateTime
   paymentDate     DateTime?
   description     String?
-  asaasPaymentId  String?
-  asaasInvoiceUrl String?
+  gatewayPaymentId  String?
+  gatewayInvoiceUrl String?
   status          PaymentStatus @default(PENDING)
   markedAsPaidBy  String?
   markedAsPaidAt  DateTime?
@@ -307,7 +307,7 @@ model Payment {
   member     Member  @relation(fields: [memberId], references: [id])
   markedByUser User? @relation("MarkedAsPaidByUser", fields: [markedAsPaidBy], references: [id])
 
-  @@unique([tenantId, asaasPaymentId])
+  @@unique([tenantId, gatewayPaymentId])
   @@index([tenantId, memberId, dueDate])
   @@index([tenantId, status])
   @@map("payments")

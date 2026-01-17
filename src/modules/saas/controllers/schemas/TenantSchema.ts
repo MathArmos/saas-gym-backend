@@ -13,7 +13,7 @@ export const UpdateTenantSchema = object().shape({
     email: string().email(),
     phone: string().min(10),
     slug: string().min(3),
-    asaasApiKey: string(),
+    gatewayApiKey: string(),
     isActive: boolean(),
     status: string().oneOf(['ACTIVE', 'SUSPENDED', 'CANCELLED'])
 }).noUnknown(true, 'Campos desconhecidos não são permitidos');

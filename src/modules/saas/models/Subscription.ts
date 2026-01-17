@@ -5,7 +5,7 @@ export interface Subscription {
     status: string;
     startDate: Date;
     endDate: Date | null;
-    asaasSubscriptionId: string | null;
+    gatewaySubscriptionId: string | null;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -15,11 +15,11 @@ export interface CreateSaasSubscriptionData {
     planId: string;
     startDate?: Date;
     endDate?: Date;
-    asaasSubscriptionId?: string;
+    gatewaySubscriptionId?: string;
 }
 
 export interface UpdateSaasSubscriptionData {
     status?: string;
     endDate?: Date;
-    asaasSubscriptionId?: string;
+    gatewaySubscriptionId?: string;
 }

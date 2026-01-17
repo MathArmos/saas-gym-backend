@@ -12,7 +12,7 @@ export const CreateSaasPlanData = object().shape({
         .min(1, "Pelo menos um método de pagamento é obrigatório")
         .required(),
     features: object().optional().nullable(),
-    asaasProductId: string().optional(),
+    gatewayProductId: string().optional(),
 });
 
 export const UpdateSaasPlanData = object().shape({
@@ -26,7 +26,7 @@ export const UpdateSaasPlanData = object().shape({
         .of(string().oneOf(['PIX', 'CREDIT_CARD', 'BOLETO']))
         .min(1, "Pelo menos um método de pagamento é obrigatório"),
     features: object().optional().nullable(),
-    asaasProductId: string(),
+    gatewayProductId: string(),
     isActive: boolean(),
 }).noUnknown(true, 'Campos desconhecidos não são permitidos');
 

@@ -8,8 +8,8 @@ export interface Payment {
     dueDate: Date;
     paymentDate?: Date;
     description?: string;
-    asaasPaymentId?: string;
-    asaasInvoiceUrl?: string;
+    gatewayPaymentId?: string;
+    gatewayInvoiceUrl?: string;
     status: PaymentStatus;
     markedAsPaidBy?: string;
     markedAsPaidAt?: Date;

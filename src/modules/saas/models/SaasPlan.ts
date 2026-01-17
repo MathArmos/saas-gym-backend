@@ -7,7 +7,7 @@ export interface SaasPlan {
     priceCents: number;
     paymentMethods: string[];
     features: any | null;
-    asaasProductId: string | null;
+    gatewayProductId: string | null;
     isActive: boolean;
     createdAt: Date;
     updatedAt: Date;
@@ -19,7 +19,7 @@ export interface CreateSaasPlanData {
     priceCents: number;
     paymentMethods: string[];
     features?: any;
-    asaasProductId?: string;
+    gatewayProductId?: string;
 }
 
 export interface UpdateSaasPlanData {
@@ -28,6 +28,6 @@ export interface UpdateSaasPlanData {
     priceCents?: number;
     paymentMethods?: string[];
     features?: any;
-    asaasProductId?: string;
+    gatewayProductId?: string;
     isActive?: boolean;
 }

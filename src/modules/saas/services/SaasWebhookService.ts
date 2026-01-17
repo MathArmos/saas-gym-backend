@@ -37,7 +37,7 @@ class SaasWebhookService {
     }
 
     private async handlePaymentReceived(payload: NormalizedWebhookPayload): Promise<WebhookProcessResult> {
-        const subscription = await this._subscriptionRepository.findByAsaasSubscriptionId(payload.gatewaySubscriptionId!);
+        const subscription = await this._subscriptionRepository.findByGatewaySubscriptionId(payload.gatewaySubscriptionId!);
 
         if (!subscription) {
             return { processed: false, message: 'Assinatura não encontrada', event: payload.event };
@@ -55,7 +55,7 @@ class SaasWebhookService {
     }
 
     private async handlePaymentOverdue(payload: NormalizedWebhookPayload): Promise<WebhookProcessResult> {
-        const subscription = await this._subscriptionRepository.findByAsaasSubscriptionId(payload.gatewaySubscriptionId!);
+        const subscription = await this._subscriptionRepository.findByGatewaySubscriptionId(payload.gatewaySubscriptionId!);
 
         if (!subscription) {
             return { processed: false, message: 'Assinatura não encontrada', event: payload.event };
@@ -69,7 +69,7 @@ class SaasWebhookService {
     }
 
     private async handlePaymentCancelled(payload: NormalizedWebhookPayload): Promise<WebhookProcessResult> {
-        const subscription = await this._subscriptionRepository.findByAsaasSubscriptionId(payload.gatewaySubscriptionId!);
+        const subscription = await this._subscriptionRepository.findByGatewaySubscriptionId(payload.gatewaySubscriptionId!);
 
         if (!subscription) {
             return { processed: false, message: 'Assinatura não encontrada', event: payload.event };

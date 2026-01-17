@@ -25,7 +25,7 @@ class SaasPlanService {
         };
 
         if (data.features !== undefined) createData.features = data.features;
-        if (data.asaasProductId !== undefined) createData.asaasProductId = data.asaasProductId;
+        if (data.gatewayProductId !== undefined) createData.gatewayProductId = data.gatewayProductId;
 
         const createdPlan = await this._inMemorySaasPlanRepository.create(createData);
 
@@ -75,7 +75,7 @@ class SaasPlanService {
         if (data.priceCents !== undefined) updateData.priceCents = data.priceCents;
         if (data.paymentMethods !== undefined) updateData.paymentMethods = data.paymentMethods as string[];
         if (data.features !== undefined) updateData.features = data.features;
-        if (data.asaasProductId !== undefined) updateData.asaasProductId = data.asaasProductId;
+        if (data.gatewayProductId !== undefined) updateData.gatewayProductId = data.gatewayProductId;
         if (data.isActive !== undefined) updateData.isActive = data.isActive;
 
         const updatedPlan = await this._inMemorySaasPlanRepository.update(id, updateData);
