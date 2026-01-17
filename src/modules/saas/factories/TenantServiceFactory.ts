@@ -1,6 +1,11 @@
 import InMemoryTenantRepository from "../repositories/in-memory/InMemoryTenantRepository";
 import TenantService from "../services/TenantService";
-import { AsaasClient, AsaasCustomerService } from "../../../shared/integrations/asaas";
+import { AsaasClient, AsaasPaymentGateway } from "../../../shared/integrations/asaas";
+import { ICustomerGateway } from "../../../shared/integrations/interfaces";
+
+let _tenantService: TenantService | null = null;
+let _tenantRepository: InMemoryTenantRepository | null = null;
+let _customerGateway: ICustomerGateway | null = null;
 
 const getAsaasApiKey = (): string => {
     const apiKey = process.env.ASAAS_API_KEY;
@@ -10,10 +15,26 @@ const getAsaasApiKey = (): string => {
     return apiKey;
 };
 
-export const tenantRepository = new InMemoryTenantRepository();
-export const asaasClient = new AsaasClient(getAsaasApiKey());
-export const asaasCustomerService = new AsaasCustomerService(asaasClient);
+export const getTenantRepository = (): InMemoryTenantRepository => {
+    if (!_tenantRepository) {
+        _tenantRepository = new InMemoryTenantRepository();
+    }
+    return _tenantRepository;
+};
 
-export const tenantService = new TenantService(tenantRepository, asaasCustomerService);
+export const getCustomerGateway = (): ICustomerGateway => {
+    if (!_customerGateway) {
+        const asaasClient = new AsaasClient(getAsaasApiKey());
+        _customerGateway = new AsaasPaymentGateway(asaasClient);
+    }
+    return _customerGateway;
+};
 
-
+export const getTenantService = (): TenantService => {
+    if (!_tenantService) {
+        const repository = getTenantRepository();
+        const customerGateway = getCustomerGateway();
+        _tenantService = new TenantService(repository, customerGateway);
+    }
+    return _tenantService;
+};

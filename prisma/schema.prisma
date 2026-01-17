@@ -107,7 +107,7 @@ model Subscription {
   id                  String             @id @default(uuid())
   tenantId            String
   planId              String
-  status              SubscriptionStatus @default(ACTIVE)
+  status              SubscriptionStatus @default(PENDING)
   startDate           DateTime           @default(now())
   endDate             DateTime?
   asaasSubscriptionId String?
@@ -123,6 +123,7 @@ model Subscription {
 }
 
 enum SubscriptionStatus {
+  PENDING
   ACTIVE
   SUSPENDED
   CANCELLED

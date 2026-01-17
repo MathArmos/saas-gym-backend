@@ -3,6 +3,7 @@ import TenantController from "../modules/saas/controllers/TenantController";
 import SaasAdminController from "../modules/saas/controllers/SaasAdminController";
 import SaasPlanController from "../modules/saas/controllers/SaasPlanController";
 import SaasSubscriptionController from "../modules/saas/controllers/SaasSubscriptionController";
+import SaasWebhookController from "../modules/saas/controllers/SaasWebhookController";
 
 const routes = Router();
 
@@ -10,6 +11,7 @@ const tenantController = new TenantController();
 const saasAdminController = new SaasAdminController();
 const saasPlanController = new SaasPlanController();
 const saasSubscriptionController = new SaasSubscriptionController();
+const saasWebhookController = new SaasWebhookController();
 //==== Create Tenant
 routes.post('/api/saas/tenants', tenantController.createTenant);
 
@@ -38,6 +40,13 @@ routes.put('/api/saas/plans/:id', saasPlanController.updateSaasPlan);
 routes.patch('/api/saas/plans/:id/archive', saasPlanController.archiveSaasPlan);
 
 // ==== Subscription
-routes.post('/api/saas/subscription', saasSubscriptionController.createSaasSubscription);
+routes.post('/api/saas/subscriptions', saasSubscriptionController.createSubscription);
+routes.get('/api/saas/subscriptions', saasSubscriptionController.getAllSubscriptions);
+routes.get('/api/saas/subscriptions/:id', saasSubscriptionController.getSubscriptionById);
+routes.put('/api/saas/subscriptions/:id', saasSubscriptionController.updateSubscription);
+routes.delete('/api/saas/subscriptions/:id', saasSubscriptionController.cancelSubscription);
+
+// ==== Webhooks
+routes.post('/api/saas/webhooks/asaas', saasWebhookController.handleWebhook);
 
 export default routes;

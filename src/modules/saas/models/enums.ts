@@ -11,6 +11,7 @@ export enum TenantStatus {
 }
 
 export enum SubscriptionStatus {
+    PENDING = 'PENDING',
     ACTIVE = 'ACTIVE',
     SUSPENDED = 'SUSPENDED',
     CANCELLED = 'CANCELLED'

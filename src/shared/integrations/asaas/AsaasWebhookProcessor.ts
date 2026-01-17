@@ -1,0 +1,83 @@
+import {
+    IWebhookProcessor,
+    NormalizedWebhookPayload,
+    PaymentEventType
+} from '../interfaces';
+
+// ============================================================================
+// Asaas Webhook Processor Adapter
+// Normaliza webhooks do Asaas para o formato genérico
+// ============================================================================
+
+// Tipos específicos do payload Asaas
+interface AsaasWebhookPayload {
+    event: string;
+    payment?: {
+        id: string;
+        subscription?: string;
+        customer: string;
+        value: number;
+        status: string;
+        confirmedDate?: string;
+        paymentDate?: string;
+    };
+}
+
+// Mapeamento de eventos Asaas -> Eventos genéricos
+const ASAAS_EVENT_MAP: Record<string, PaymentEventType> = {
+    'PAYMENT_CREATED': 'PAYMENT_CREATED',
+    'PAYMENT_CONFIRMED': 'PAYMENT_CONFIRMED',
+    'PAYMENT_RECEIVED': 'PAYMENT_RECEIVED',
+    'PAYMENT_OVERDUE': 'PAYMENT_OVERDUE',
+    'PAYMENT_REFUNDED': 'PAYMENT_REFUNDED',
+    'PAYMENT_DELETED': 'PAYMENT_CANCELLED',
+    'PAYMENT_RESTORED': 'PAYMENT_CREATED',
+    'PAYMENT_ANTICIPATED': 'PAYMENT_RECEIVED',
+    'PAYMENT_AWAITING_RISK_ANALYSIS': 'PAYMENT_CREATED',
+    'PAYMENT_APPROVED_BY_RISK_ANALYSIS': 'PAYMENT_CONFIRMED',
+    'PAYMENT_REPROVED_BY_RISK_ANALYSIS': 'PAYMENT_FAILED',
+    'PAYMENT_CREDIT_CARD_CAPTURE_REFUSED': 'PAYMENT_FAILED',
+    'PAYMENT_CHARGEBACK_REQUESTED': 'PAYMENT_REFUNDED',
+    'PAYMENT_CHARGEBACK_DISPUTE': 'PAYMENT_REFUNDED',
+};
+
+class AsaasWebhookProcessor implements IWebhookProcessor {
+
+    normalizePayload(rawPayload: unknown): NormalizedWebhookPayload {
+        const payload = rawPayload as AsaasWebhookPayload;
+
+        const event = this.mapEvent(payload.event);
+        const payment = payload.payment;
+
+        return {
+            event,
+            gatewaySubscriptionId: payment?.subscription || null,
+            gatewayPaymentId: payment?.id || null,
+            gatewayCustomerId: payment?.customer || null,
+            value: payment?.value || null,
+            paidAt: payment?.paymentDate ? new Date(payment.paymentDate) : null,
+            rawPayload
+        };
+    }
+
+    validatePayload(rawPayload: unknown): boolean {
+        if (!rawPayload || typeof rawPayload !== 'object') {
+            return false;
+        }
+
+        const payload = rawPayload as AsaasWebhookPayload;
+
+        // Deve ter evento
+        if (!payload.event || typeof payload.event !== 'string') {
+            return false;
+        }
+
+        return true;
+    }
+
+    private mapEvent(asaasEvent: string): PaymentEventType {
+        return ASAAS_EVENT_MAP[asaasEvent] || 'UNKNOWN';
+    }
+}
+
+export default AsaasWebhookProcessor;

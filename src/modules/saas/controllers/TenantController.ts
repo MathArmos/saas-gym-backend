@@ -2,15 +2,15 @@ import { Request, Response } from "express";
 
 import { CreateTenantSchema, UpdateTenantSchema } from "./schemas/TenantSchema";
 
-import { tenantService } from "../factories/TenantServiceFactory";
+import { getTenantService } from "../factories/TenantServiceFactory";
 
 class TenantController {
-    
+
     createTenant = async (req: Request, res: Response) => {
         try {
             await CreateTenantSchema.validate(req.body);
 
-            const result = await tenantService.createTenant(req.body);
+            const result = await getTenantService().createTenant(req.body);
             
             return res.status(201).json(result);      
         } catch (err: any) {
@@ -20,10 +20,9 @@ class TenantController {
 
     getAllTenants = async (req: Request, res: Response) => {
         try {
-            const result = await tenantService.getAllTenants();
+            const result = await getTenantService().getAllTenants();
 
             return res.status(200).json(result);
-            
         } catch (err: any) {
             return res.status(400).json({ error: err.message });
         }
@@ -37,7 +36,7 @@ class TenantController {
                 return res.status(400).json({ error: 'ID é obrigatório' });
             }
                         
-            const result = await tenantService.getTenantById(id);
+            const result = await getTenantService().getTenantById(id);
             
             return res.status(200).json(result);
         } catch (err: any) {
@@ -55,7 +54,7 @@ class TenantController {
             
             await UpdateTenantSchema.validate(req.body);
             
-            const result = await tenantService.updateTenant(id, req.body);
+            const result = await getTenantService().updateTenant(id, req.body);
             
             return res.status(200).json(result);
         } catch (err: any) {
@@ -71,7 +70,7 @@ class TenantController {
                 return res.status(400).json({ error: 'ID é obrigatório' });
             }
             
-            const result = await tenantService.archiveTenant(id);
+            const result = await getTenantService().archiveTenant(id);
             
             return res.status(200).json(result);
         } catch (err: any) {

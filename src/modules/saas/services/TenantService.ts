@@ -1,12 +1,12 @@
 import { ICreateTenant, IUpdateTenant } from "../controllers/schemas/TenantSchema";
 import InMemoryTenantRepository from "../repositories/in-memory/InMemoryTenantRepository";
-import { AsaasCustomerService } from "../../../shared/integrations/asaas";
+import { ICustomerGateway } from "../../../shared/integrations/interfaces";
 
 class TenantService {
 
     constructor(
         private readonly _inMemoryTenantRepository: InMemoryTenantRepository,
-        private readonly _asaasCustomerService: AsaasCustomerService
+        private readonly _customerGateway: ICustomerGateway
     ) {}
 
     async createTenant(data: ICreateTenant) {
@@ -29,17 +29,17 @@ class TenantService {
             throw new Error('Slug já cadastrado');
         }
 
-        const asaasCustomer = await this._asaasCustomerService.create({
+        const gatewayCustomer = await this._customerGateway.createCustomer({
             name: data.name,
-            cpfCnpj: data.cnpj,
+            document: data.cnpj,
             email: data.email,
-            mobilePhone: data.phone.replace(/\D/g, ''),
+            phone: data.phone,
             externalReference: data.slug
         });
 
         const createdTenant = await this._inMemoryTenantRepository.create({
             ...data,
-            asaasCustomerId: asaasCustomer.id
+            asaasCustomerId: gatewayCustomer.id
         });
 
         return createdTenant;
@@ -52,15 +52,16 @@ class TenantService {
 
     async getTenantById(id: string) {
         const tenant = await this._inMemoryTenantRepository.findById(id);
-        
+
         if (!tenant) {
             throw new Error('Tenant não encontrado');
         }
-        
+
         return tenant;
     }
 
     async updateTenant(id: string, data: IUpdateTenant) {
+
         const existingTenant = await this._inMemoryTenantRepository.findById(id);
 
         if (!existingTenant) {
@@ -96,20 +97,21 @@ class TenantService {
     }
 
     async archiveTenant(id: string) {
+
         const existingTenant = await this._inMemoryTenantRepository.findById(id);
-        
+
         if (!existingTenant) {
             throw new Error('Tenant não encontrado');
         }
-        
+
         if (!existingTenant.isActive) {
             throw new Error('Tenant já está arquivado');
         }
-        
-        const archivedTenant = await this._inMemoryTenantRepository.update(id, { 
-            isActive: false 
+
+        const archivedTenant = await this._inMemoryTenantRepository.update(id, {
+            isActive: false
         });
-        
+
         return archivedTenant;
     }
 }
