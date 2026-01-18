@@ -38,3 +38,15 @@ export const getTenantService = (): TenantService => {
     }
     return _tenantService;
 };
+
+// Test utilities - allows dependency injection for testing
+export const setCustomerGateway = (gateway: ICustomerGateway): void => {
+    _customerGateway = gateway;
+    _tenantService = null; // Force service recreation with new gateway
+};
+
+export const resetTenantFactory = (): void => {
+    _tenantService = null;
+    _tenantRepository = null;
+    _customerGateway = null;
+};
