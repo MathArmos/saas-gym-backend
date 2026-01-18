@@ -52,7 +52,7 @@ class TenantController {
                 return res.status(400).json({ error: 'ID é obrigatório' });
             }
             
-            await UpdateTenantSchema.validate(req.body);
+            await UpdateTenantSchema.validate(req.body, { strict: true });
             
             const result = await getTenantService().updateTenant(id, req.body);
             

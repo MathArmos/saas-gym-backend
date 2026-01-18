@@ -12,7 +12,7 @@ export const UpdateSaasAdminSchema = object({
     password: string().min(6).optional(),
     name: string().min(2).optional(),
     role: string().oneOf(['SUPER_ADMIN', 'SUPPORT', 'DEVELOPER']).optional()
-}).strict();
+}).noUnknown(true, 'Unknown fields are not allowed');
 
 export type ICreateSaasAdmin = InferType<typeof CreateSaasAdminSchema>;
 export type IUpdateSaasAdmin = InferType<typeof UpdateSaasAdminSchema>;

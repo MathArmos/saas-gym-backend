@@ -54,7 +54,7 @@ class SaasSubscriptionController {
                 return res.status(400).json({ error: 'ID é obrigatório' });
             }
 
-            await UpdateSaasSubscriptionSchema.validate(req.body);
+            await UpdateSaasSubscriptionSchema.validate(req.body, { strict: true });
 
             const result = await getSaasSubscriptionService().updateSubscription(id, req.body);
 

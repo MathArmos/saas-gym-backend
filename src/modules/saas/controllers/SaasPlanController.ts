@@ -50,7 +50,7 @@ class SaasPlanController {
                 return res.status(400).json({ error: 'ID é obrigatório' });
             }
 
-            await UpdateSaasPlanData.validate(req.body);
+            await UpdateSaasPlanData.validate(req.body, { strict: true });
 
             const result = await saasPlanService.updateSaasPlan(id, req.body);
 

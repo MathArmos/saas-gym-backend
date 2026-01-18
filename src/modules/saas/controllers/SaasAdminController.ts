@@ -52,7 +52,7 @@ class SaasAdminController {
                 return res.status(400).json({ error: 'ID é obrigatório' });
             }
 
-            await UpdateSaasAdminSchema.validate(req.body);
+            await UpdateSaasAdminSchema.validate(req.body, { strict: true });
 
             const result = await saasAdminService.updateSaasAdmin(id, req.body);
 
