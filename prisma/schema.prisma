@@ -53,7 +53,6 @@ model Tenant {
   addressNumber   String?
   province        String?
   city            String?
-  isActive        Boolean      @default(true)
   status          TenantStatus @default(ACTIVE)
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
