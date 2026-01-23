@@ -1,11 +1,13 @@
 import InMemoryTenantRepository from "../repositories/in-memory/InMemoryTenantRepository";
+import PrismaTenantRepository from "../repositories/prisma/PrismaTenantRepository";
 import TenantService from "../services/TenantService";
 import { AsaasClient, AsaasPaymentGateway } from "../../../shared/integrations/asaas";
 import { ICustomerGateway } from "../../../shared/integrations/interfaces";
 
 let _tenantService: TenantService | null = null;
-let _tenantRepository: InMemoryTenantRepository | null = null;
+let _tenantRepository: PrismaTenantRepository | InMemoryTenantRepository | null = null;
 let _customerGateway: ICustomerGateway | null = null;
+let _useInMemory: boolean = false;
 
 const getAsaasApiKey = (): string => {
     const apiKey = process.env.ASAAS_API_KEY;
@@ -15,9 +17,11 @@ const getAsaasApiKey = (): string => {
     return apiKey;
 };
 
-export const getTenantRepository = (): InMemoryTenantRepository => {
+export const getTenantRepository = (): PrismaTenantRepository | InMemoryTenantRepository => {
     if (!_tenantRepository) {
-        _tenantRepository = new InMemoryTenantRepository();
+        _tenantRepository = _useInMemory
+            ? new InMemoryTenantRepository()
+            : new PrismaTenantRepository();
     }
     return _tenantRepository;
 };
@@ -34,7 +38,7 @@ export const getTenantService = (): TenantService => {
     if (!_tenantService) {
         const repository = getTenantRepository();
         const customerGateway = getCustomerGateway();
-        _tenantService = new TenantService(repository, customerGateway);
+        _tenantService = new TenantService(repository as PrismaTenantRepository, customerGateway);
     }
     return _tenantService;
 };
@@ -42,11 +46,23 @@ export const getTenantService = (): TenantService => {
 // Test utilities - allows dependency injection for testing
 export const setCustomerGateway = (gateway: ICustomerGateway): void => {
     _customerGateway = gateway;
-    _tenantService = null; // Force service recreation with new gateway
+    _tenantService = null;
+};
+
+export const setTenantRepository = (repository: PrismaTenantRepository | InMemoryTenantRepository): void => {
+    _tenantRepository = repository;
+    _tenantService = null;
+};
+
+export const useInMemoryRepository = (): void => {
+    _useInMemory = true;
+    _tenantRepository = null;
+    _tenantService = null;
 };
 
 export const resetTenantFactory = (): void => {
     _tenantService = null;
     _tenantRepository = null;
     _customerGateway = null;
+    _useInMemory = false;
 };
