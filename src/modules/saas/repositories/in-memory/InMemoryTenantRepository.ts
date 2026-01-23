@@ -19,7 +19,6 @@ class InMemoryTenantRepository {
             addressNumber: data.addressNumber ?? null,
             province: data.province ?? null,
             city: data.city ?? null,
-            isActive: true,
             status: TenantStatus.ACTIVE,
             createdAt: new Date(),
             updatedAt: new Date()
@@ -41,8 +40,8 @@ class InMemoryTenantRepository {
         return this.tenants.find(item => item.slug === slug) || null;
     }
 
-    async findAll(): Promise<Tenant[]> {
-        return this.tenants;
+    async findAllActive(): Promise<Tenant[]> {
+        return this.tenants.filter(item => item.status === 'ACTIVE');
     }
 
     async findById(id: string): Promise<Tenant | null> {
@@ -70,7 +69,6 @@ class InMemoryTenantRepository {
             addressNumber: data.addressNumber !== undefined ? data.addressNumber : currentTenant.addressNumber,
             province: data.province !== undefined ? data.province : currentTenant.province,
             city: data.city !== undefined ? data.city : currentTenant.city,
-            isActive: data.isActive ?? currentTenant.isActive,
             status: data.status ?? currentTenant.status,
             createdAt: currentTenant.createdAt,
             updatedAt: new Date()

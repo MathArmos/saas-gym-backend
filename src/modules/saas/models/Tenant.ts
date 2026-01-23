@@ -1,3 +1,5 @@
+import { TenantStatus } from "@prisma/client";
+
 export interface Tenant {
     id: string;
     cnpj: string;
@@ -12,8 +14,7 @@ export interface Tenant {
     addressNumber: string | null;
     province: string | null;
     city: string | null;
-    isActive: boolean;
-    status: string;
+    status: TenantStatus;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -45,6 +46,5 @@ export interface UpdateTenantData {
     addressNumber?: string;
     province?: string;
     city?: string;
-    isActive?: boolean;
-    status?: string;
+    status?: TenantStatus;
 }

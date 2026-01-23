@@ -14,7 +14,6 @@ export const UpdateTenantSchema = object().shape({
     phone: string().min(10),
     slug: string().min(3),
     gatewayApiKey: string(),
-    isActive: boolean(),
     status: string().oneOf(['ACTIVE', 'SUSPENDED', 'CANCELLED'])
 }).noUnknown(true, 'Campos desconhecidos não são permitidos');
 
