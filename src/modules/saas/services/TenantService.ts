@@ -1,60 +1,70 @@
 import { ICreateTenant, IUpdateTenant } from "../controllers/schemas/TenantSchema";
-import InMemoryTenantRepository from "../repositories/in-memory/InMemoryTenantRepository";
+import PrismaTenantRepository from "../repositories/prisma/PrismaTenantRepository";
 import { ICustomerGateway } from "../../../shared/integrations/interfaces";
+import { PaymentGatewayError } from "../../../shared/integrations/interfaces";
+import { PaymentGatewayErrorHelper } from "../../../shared/integrations/errors/PaymentGatewayErrorsHelper";
+import { NotFoundError, ConflictError } from "../../../shared/errors";
 
 class TenantService {
 
     constructor(
-        private readonly _inMemoryTenantRepository: InMemoryTenantRepository,
+        private readonly _tenantRepository: PrismaTenantRepository,
         private readonly _customerGateway: ICustomerGateway
     ) {}
 
     async createTenant(data: ICreateTenant) {
 
-        const existingCnpj = await this._inMemoryTenantRepository.findByCnpj(data.cnpj);
+        const existingCnpj = await this._tenantRepository.findByCnpj(data.cnpj);
 
         if (existingCnpj) {
-            throw new Error('CNPJ já cadastrado');
+            throw new ConflictError('CNPJ já cadastrado');
         }
 
-        const existingEmail = await this._inMemoryTenantRepository.findByEmail(data.email);
+        const existingEmail = await this._tenantRepository.findByEmail(data.email);
 
         if (existingEmail) {
-            throw new Error('Email já cadastrado');
+            throw new ConflictError('Email já cadastrado');
         }
 
-        const existingSlug = await this._inMemoryTenantRepository.findBySlug(data.slug);
+        const existingSlug = await this._tenantRepository.findBySlug(data.slug);
 
         if (existingSlug) {
-            throw new Error('Slug já cadastrado');
+            throw new ConflictError('Slug já cadastrado');
         }
 
-        const gatewayCustomer = await this._customerGateway.createCustomer({
-            name: data.name,
-            document: data.cnpj,
-            email: data.email,
-            phone: data.phone,
-            externalReference: data.slug
-        });
+        try {
+            const gatewayCustomer = await this._customerGateway.createCustomer({
+                name: data.name,
+                document: data.cnpj,
+                email: data.email,
+                phone: data.phone,
+                externalReference: data.slug
+            });
 
-        const createdTenant = await this._inMemoryTenantRepository.create({
-            ...data,
-            gatewayCustomerId: gatewayCustomer.id
-        });
+            const createdTenant = await this._tenantRepository.create({
+                ...data,
+                gatewayCustomerId: gatewayCustomer.id
+            });
 
-        return createdTenant;
+            return createdTenant;
+        } catch (error: any) {
+            if (error instanceof PaymentGatewayError) {
+                throw PaymentGatewayErrorHelper.mapToDomainError(error, 'Cliente');
+            }
+            throw error;
+        }
     }
 
     async getAllTenants() {
-        const tenants = await this._inMemoryTenantRepository.findAll();
-        return tenants.filter(item => item.isActive);
+        const tenants = await this._tenantRepository.findAllActive();
+        return tenants.filter(item => item.status);
     }
 
     async getTenantById(id: string) {
-        const tenant = await this._inMemoryTenantRepository.findById(id);
+        const tenant = await this._tenantRepository.findById(id);
 
         if (!tenant) {
-            throw new Error('Tenant não encontrado');
+            throw new NotFoundError('Tenant não encontrado');
         }
 
         return tenant;
@@ -62,54 +72,55 @@ class TenantService {
 
     async updateTenant(id: string, data: IUpdateTenant) {
 
-        const existingTenant = await this._inMemoryTenantRepository.findById(id);
+        const existingTenant = await this._tenantRepository.findById(id);
 
         if (!existingTenant) {
-            throw new Error('Tenant não encontrado');
+            throw new NotFoundError('Tenant não encontrado');
         }
 
         if (data.email && data.email !== existingTenant.email) {
-            const emailExists = await this._inMemoryTenantRepository.findByEmail(data.email);
+            const emailExists = await this._tenantRepository.findByEmail(data.email);
             if (emailExists) {
-                throw new Error('Email já cadastrado');
+                throw new ConflictError('Email já cadastrado');
             }
         }
 
         if (data.slug && data.slug !== existingTenant.slug) {
-            const slugExists = await this._inMemoryTenantRepository.findBySlug(data.slug);
+            const slugExists = await this._tenantRepository.findBySlug(data.slug);
             if (slugExists) {
-                throw new Error('Slug já cadastrado');
+                throw new ConflictError('Slug já cadastrado');
             }
         }
 
-        const updateData: Parameters<typeof this._inMemoryTenantRepository.update>[1] = {};
+        const updateData: Parameters<typeof this._tenantRepository.update>[1] = {};
 
         if (data.name !== undefined) updateData.name = data.name;
         if (data.email !== undefined) updateData.email = data.email;
         if (data.phone !== undefined) updateData.phone = data.phone;
         if (data.slug !== undefined) updateData.slug = data.slug;
         if (data.gatewayApiKey !== undefined) updateData.gatewayApiKey = data.gatewayApiKey;
-        if (data.isActive !== undefined) updateData.isActive = data.isActive;
-        if (data.status !== undefined) updateData.status = data.status;
+        if (data.status !== undefined) updateData.status = data.status
 
-        const updatedTenant = await this._inMemoryTenantRepository.update(id, updateData);
+        const updatedTenant = await this._tenantRepository.update(id, updateData);
         return updatedTenant;
     }
 
     async archiveTenant(id: string) {
 
-        const existingTenant = await this._inMemoryTenantRepository.findById(id);
+        const existingTenant = await this._tenantRepository.findById(id);
 
         if (!existingTenant) {
-            throw new Error('Tenant não encontrado');
+            throw new NotFoundError('Tenant não encontrado');
         }
 
-        if (!existingTenant.isActive) {
-            throw new Error('Tenant já está arquivado');
+        if (existingTenant.status === 'SUSPENDED') {
+            throw new ConflictError('Tenant já está arquivado ou suspenso');
         }
 
-        const archivedTenant = await this._inMemoryTenantRepository.update(id, {
-            isActive: false
+        // TER MAIS UMA REGRA PARAR VERIFICAR O STATUS ????
+
+        const archivedTenant = await this._tenantRepository.update(id, {
+            status: 'SUSPENDED',
         });
 
         return archivedTenant;

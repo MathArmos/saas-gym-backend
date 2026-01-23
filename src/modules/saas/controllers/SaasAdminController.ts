@@ -3,6 +3,7 @@ import { Request, Response } from "express";
 import { UpdateSaasAdminSchema, CreateSaasAdminSchema } from "./schemas/SaasAdminSchema";
 
 import { saasAdminService } from "../factories/SaasAdminServiceFactory";
+import { ErrorHandler } from "../../../shared/errors";
 class SaasAdminController {
     
     async createSaasAdmin(req: Request, res: Response) {
@@ -12,58 +13,71 @@ class SaasAdminController {
             const result = await saasAdminService.createSaasAdmin(req.body);
 
             return res.status(201).json(result);
-        } catch (err: any) {    
-            res.status(400).json({ error: err.message });
+        } catch (err: any) {
+            if (err.name === 'ValidationError') {
+                return res.status(400).json({
+                    error: err.message,
+                    errors: err.errors
+                });
+            }
+            return ErrorHandler.handle(err, res);
         }
     }
 
     async getAllSaasAdmin(req: Request, res: Response) {
         try {
             const result = await saasAdminService.getAllSaasAdmin();
-            
+
             return res.status(200).json(result);
 
         } catch (err: any) {
-            res.status(400).json({ error: err.message });   
+            return ErrorHandler.handle(err, res);
         }
     }
 
     async getSaasAdminById(req: Request, res: Response) {
         try {
             const {id} = req.params;
-            
+
             if (!id) {
                 return res.status(400).json({ error: 'ID é obrigatório' });
             }
 
             const result = await saasAdminService.getSaasAdminById(id);
-            
+
             return res.status(200).json(result);
         } catch (err: any) {
-            res.status(404).json({ error: err.message });   
+            return ErrorHandler.handle(err, res);
         }
     }
 
     async updateSaasAdmin(req: Request, res: Response) {
-        try {
-            const { id } = req.params;
+    try {
+        const { id } = req.params;
 
-            if (!id) {
-                return res.status(400).json({ error: 'ID é obrigatório' });
-            }
-
-            await UpdateSaasAdminSchema.validate(req.body, { strict: true });
-
-            const result = await saasAdminService.updateSaasAdmin(id, req.body);
-
-            return res.status(200).json(result);
-        } catch (err: any) {
-            res.status(400).json({ error: err.message });
+        if (!id) {
+            return res.status(400).json({ error: 'ID é obrigatório' });
         }
-    }   
+
+        // validação Yup
+        await UpdateSaasAdminSchema.validate(req.body, { strict: true });
+
+        const result = await saasAdminService.updateSaasAdmin(id, req.body);
+
+        return res.status(200).json(result);
+    } catch (err: any) {
+        if (err.name === 'ValidationError') {
+            return res.status(400).json({
+                error: err.message,
+                errors: err.errors
+            });
+        }
+        return ErrorHandler.handle(err, res);
+    }
+} 
 
     async archiveSaasAdmin(req: Request, res: Response) {
-    
+
         try {
             const { id } = req.params;
 
@@ -72,10 +86,10 @@ class SaasAdminController {
             }
 
             const result = await saasAdminService.archiveSaasAdmin(id);
-            
+
             return res.status(200).json(result);
         } catch (err: any) {
-            res.status(400).json({ error: err.message });
+            return ErrorHandler.handle(err, res);
         }
     }
 

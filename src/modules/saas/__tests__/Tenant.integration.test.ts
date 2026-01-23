@@ -2,7 +2,8 @@ import request from 'supertest';
 import app from '../../../app.js';
 import {
     setCustomerGateway,
-    resetTenantFactory
+    resetTenantFactory,
+    useInMemoryRepository
 } from '../factories/TenantServiceFactory.js';
 import {
     ICustomerGateway,
@@ -79,6 +80,7 @@ describe('Tenant Integration Tests', () => {
     };
 
     beforeAll(() => {
+        useInMemoryRepository();
         mockGateway = new MockCustomerGateway();
         setCustomerGateway(mockGateway);
     });
@@ -100,7 +102,6 @@ describe('Tenant Integration Tests', () => {
             expect(response.body.email).toBe(validTenant.email);
             expect(response.body.phone).toBe(validTenant.phone);
             expect(response.body.slug).toBe(validTenant.slug);
-            expect(response.body.isActive).toBe(true);
             expect(response.body.status).toBe('ACTIVE');
 
             // Verify gatewayCustomerId was automatically created
@@ -110,7 +111,7 @@ describe('Tenant Integration Tests', () => {
             createdTenantId = response.body.id;
         });
 
-        it('should return 400 when creating tenant with duplicate CNPJ', async () => {
+        it('should return 409 when creating tenant with duplicate CNPJ', async () => {
             const response = await request(app)
                 .post(BASE_URL)
                 .send({
@@ -119,12 +120,12 @@ describe('Tenant Integration Tests', () => {
                     slug: 'outro-slug'
                 });
 
-            expect(response.status).toBe(400);
+            expect(response.status).toBe(409);
             expect(response.body).toHaveProperty('error');
             expect(response.body.error).toContain('CNPJ');
         });
 
-        it('should return 400 when creating tenant with duplicate email', async () => {
+        it('should return 409 when creating tenant with duplicate email', async () => {
             const response = await request(app)
                 .post(BASE_URL)
                 .send({
@@ -133,12 +134,12 @@ describe('Tenant Integration Tests', () => {
                     slug: 'outro-slug-2'
                 });
 
-            expect(response.status).toBe(400);
+            expect(response.status).toBe(409);
             expect(response.body).toHaveProperty('error');
             expect(response.body.error).toContain('Email');
         });
 
-        it('should return 400 when creating tenant with duplicate slug', async () => {
+        it('should return 409 when creating tenant with duplicate slug', async () => {
             const response = await request(app)
                 .post(BASE_URL)
                 .send({
@@ -147,7 +148,7 @@ describe('Tenant Integration Tests', () => {
                     email: 'novoemail@teste.com'
                 });
 
-            expect(response.status).toBe(400);
+            expect(response.status).toBe(409);
             expect(response.body).toHaveProperty('error');
             expect(response.body.error).toContain('Slug');
         });
@@ -282,14 +283,14 @@ describe('Tenant Integration Tests', () => {
                 .patch(`${BASE_URL}/${createdTenantId}/archive`);
 
             expect(response.status).toBe(200);
-            expect(response.body.isActive).toBe(false);
+            expect(response.body.status).toBe('SUSPENDED');
         });
 
-        it('should return 400 when archiving already archived tenant', async () => {
+        it('should return 409 when archiving already archived tenant', async () => {
             const response = await request(app)
                 .patch(`${BASE_URL}/${createdTenantId}/archive`);
 
-            expect(response.status).toBe(400);
+            expect(response.status).toBe(409);
             expect(response.body).toHaveProperty('error');
         });
     });

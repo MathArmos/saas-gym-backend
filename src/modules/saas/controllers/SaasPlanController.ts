@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { CreateSaasPlanData, UpdateSaasPlanData } from "./schemas/SaasPlanSchema";
 import { saasPlanService } from "../factories/SaasPlanServiceFactory";
+import { ErrorHandler } from "../../../shared/errors";
 
 class SaasPlanController {
 
@@ -12,7 +13,13 @@ class SaasPlanController {
 
             return res.status(201).json(result);
         } catch (err: any) {
-            return res.status(400).json({ error: err.message });
+            if (err.name === 'ValidationError') {
+                return res.status(400).json({
+                    error: err.message,
+                    errors: err.errors
+                });
+            }
+            return ErrorHandler.handle(err, res);
         }
     }
 
@@ -22,7 +29,7 @@ class SaasPlanController {
 
             return res.status(200).json(result);
         } catch (err: any) {
-            return res.status(400).json({ error: err.message });
+            return ErrorHandler.handle(err, res);
         }
     }
 
@@ -38,7 +45,7 @@ class SaasPlanController {
 
             return res.status(200).json(result);
         } catch (err: any) {
-            return res.status(404).json({ error: err.message });
+            return ErrorHandler.handle(err, res);
         }
     }
 
@@ -56,7 +63,13 @@ class SaasPlanController {
 
             return res.status(200).json(result);
         } catch (err: any) {
-            return res.status(400).json({ error: err.message });
+            if (err.name === 'ValidationError') {
+                return res.status(400).json({
+                    error: err.message,
+                    errors: err.errors
+                });
+            }
+            return ErrorHandler.handle(err, res);
         }
     }
 
@@ -72,7 +85,7 @@ class SaasPlanController {
 
             return res.status(200).json(result);
         } catch (err: any) {
-            return res.status(400).json({ error: err.message });
+            return ErrorHandler.handle(err, res);
         }
     }
 }

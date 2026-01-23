@@ -1,67 +1,67 @@
 import { ICreateSaasSubscription, IUpdateSaasSubscription } from "../controllers/schemas/SaasSubscriptionSchema";
-import InMemorySaasSubscriptionRepository from "../repositories/in-memory/InMemorySaasSubscriptionRepositry";
-import InMemoryTenantRepository from "../repositories/in-memory/InMemoryTenantRepository";
-import InMemorySaasPlanRepository from "../repositories/in-memory/InMemorySaasPlanRepository";
+import PrismaSaasSubscriptionRepository from "../repositories/prisma/PrismaSaasSubscriptionRepository";
+import PrismaTenantRepository from "../repositories/prisma/PrismaTenantRepository";
+import PrismaSaasPlanRepository from "../repositories/prisma/PrismaSaasPlanRepository";
 import { ISubscriptionGateway, BillingType, BillingCycle } from "../../../shared/integrations/interfaces";
 import { SubscriptionStatus, UpdateSaasSubscriptionData } from "../models";
+import { PaymentGatewayError } from "../../../shared/integrations/interfaces";
+import { PaymentGatewayErrorHelper } from "../../../shared/integrations/errors/PaymentGatewayErrorsHelper";
+import { NotFoundError, ConflictError, BadRequestError } from "../../../shared/errors";
 
 class SaasSubscriptionService {
 
     constructor(
-        private readonly _subscriptionRepository: InMemorySaasSubscriptionRepository,
-        private readonly _tenantRepository: InMemoryTenantRepository,
-        private readonly _planRepository: InMemorySaasPlanRepository,
+        private readonly _subscriptionRepository: PrismaSaasSubscriptionRepository,
+        private readonly _tenantRepository: PrismaTenantRepository,
+        private readonly _planRepository: PrismaSaasPlanRepository,
         private readonly _subscriptionGateway: ISubscriptionGateway
     ) {}
 
     async createSubscription(data: ICreateSaasSubscription) {
 
         const tenant = await this._tenantRepository.findById(data.tenantId);
-        if (!tenant) {
-            throw new Error('Tenant não encontrado');
-        }
 
-        if (!tenant.gatewayCustomerId) {
-            throw new Error('Tenant não possui customerId do gateway de pagamento');
-        }
+        if (!tenant) throw new NotFoundError('Tenant não encontrado');
+
+        if (!tenant.gatewayCustomerId) throw new BadRequestError('Tenant não possui customerId do gateway de pagamento');
 
         const plan = await this._planRepository.findById(data.planId);
-        if (!plan) {
-            throw new Error('Plano não encontrado');
-        }
 
-        if (!plan.isActive) {
-            throw new Error('Plano não está ativo');
-        }
+        if (!plan) throw new NotFoundError('Plano não encontrado');
 
-        const existingSubscription = await this._subscriptionRepository.findByTenantAndPlan(
-            data.tenantId,
-            data.planId
-        );
-        if (existingSubscription) {
-            throw new Error('Tenant já possui assinatura para este plano');
-        }
+        if (!plan.isActive) throw new BadRequestError('Plano não está ativo');
+
+        const existingSubscription = await this._subscriptionRepository.findByTenantAndPlan(data.tenantId, data.planId);
+
+        if (existingSubscription) throw new ConflictError('Tenant já possui assinatura para este plano');
 
         const today = new Date();
         const startDate = today.toISOString().split('T')[0]!;
 
-        const gatewaySubscription = await this._subscriptionGateway.createSubscription({
-            customerId: tenant.gatewayCustomerId,
-            billingType: data.billingType as BillingType,
-            value: plan.priceCents / 100,
-            cycle: plan.interval as BillingCycle,
-            startDate,
-            description: `${plan.name} - ${tenant.name}`
-        });
+        try {
+            const gatewaySubscription = await this._subscriptionGateway.createSubscription({
+                customerId: tenant.gatewayCustomerId,
+                billingType: data.billingType as BillingType,
+                value: plan.priceCents / 100,
+                cycle: plan.interval as BillingCycle,
+                startDate,
+                description: `${plan.name} - ${tenant.name}`
+            });
 
-        const subscription = await this._subscriptionRepository.create({
-            tenantId: data.tenantId,
-            planId: data.planId,
-            startDate: today,
-            gatewaySubscriptionId: gatewaySubscription.id
-        });
+            const subscription = await this._subscriptionRepository.create({
+                tenantId: data.tenantId,
+                planId: data.planId,
+                startDate: today,
+                gatewaySubscriptionId: gatewaySubscription.id
+            });
 
-        return subscription;
+            return subscription;
+        } catch (error: any) {
+            if (error instanceof PaymentGatewayError) {
+                throw PaymentGatewayErrorHelper.mapToDomainError(error, 'Assinatura');
+            }
+            throw error;
+        }
     }
 
     async getAllSubscriptions() {
@@ -70,9 +70,7 @@ class SaasSubscriptionService {
 
     async getSubscriptionById(id: string) {
         const subscription = await this._subscriptionRepository.findById(id);
-        if (!subscription) {
-            throw new Error('Assinatura não encontrada');
-        }
+        if (!subscription) throw new NotFoundError('Assinatura não encontrada');
         return subscription;
     }
 
@@ -82,38 +80,69 @@ class SaasSubscriptionService {
 
     async updateSubscription(id: string, data: IUpdateSaasSubscription) {
         const subscription = await this._subscriptionRepository.findById(id);
-        if (!subscription) {
-            throw new Error('Assinatura não encontrada');
+        if (!subscription) throw new NotFoundError('Assinatura não encontrada');
+        if (!subscription.gatewaySubscriptionId) return subscription;
+
+        let updateData: UpdateSaasSubscriptionData = {};
+
+        try {
+            const gatewaySubscription = await this._subscriptionGateway.getSubscription(subscription.gatewaySubscriptionId);
+
+            switch (gatewaySubscription.status.toUpperCase()) {
+                case 'ACTIVE':
+                    updateData.status = SubscriptionStatus.ACTIVE;
+                    break;
+                case 'INACTIVE':
+                    updateData.status = SubscriptionStatus.SUSPENDED;
+                    break;
+                case 'EXPIRED':
+                    updateData.status = SubscriptionStatus.CANCELLED;
+                    break;
+                default:
+                    console.warn(`Status de assinatura desconhecido do gateway: ${gatewaySubscription.status}`);
+            }
+
+        } catch (error: any) {
+            if (error instanceof PaymentGatewayError) {
+                // Se for NotFound, consideramos cancelada
+                if (error instanceof (await import("../../../shared/integrations/interfaces")).PaymentGatewayNotFoundError) {
+                    updateData.status = SubscriptionStatus.CANCELLED;
+                    updateData.endDate = new Date();
+                } else {
+                    throw PaymentGatewayErrorHelper.mapToDomainError(error, 'Assinatura');
+                }
+            } else {
+                throw error;
+            }
         }
 
-        const updateData: UpdateSaasSubscriptionData = {};
-        if (data.status !== undefined) updateData.status = data.status;
+        if (Object.keys(updateData).length > 0) {
+            return this._subscriptionRepository.update(id, updateData);
+        }
 
-        const updated = await this._subscriptionRepository.update(id, updateData);
-
-        return updated;
+        return subscription;
     }
 
     async cancelSubscription(id: string) {
         const subscription = await this._subscriptionRepository.findById(id);
-        if (!subscription) {
-            throw new Error('Assinatura não encontrada');
+        if (!subscription) throw new NotFoundError('Assinatura não encontrada');
+        if (subscription.status === SubscriptionStatus.CANCELLED) throw new ConflictError('Assinatura já está cancelada');
+
+        try {
+            if (subscription.gatewaySubscriptionId) {
+                await this._subscriptionGateway.cancelSubscription(subscription.gatewaySubscriptionId);
+            }
+        } catch (error: any) {
+            if (error instanceof PaymentGatewayError) {
+                throw PaymentGatewayErrorHelper.mapToDomainError(error, 'Cancelamento de assinatura');
+            }
+            throw error;
         }
 
-        if (subscription.status === SubscriptionStatus.CANCELLED) {
-            throw new Error('Assinatura já está cancelada');
-        }
-
-        if (subscription.gatewaySubscriptionId) {
-            await this._subscriptionGateway.cancelSubscription(subscription.gatewaySubscriptionId);
-        }
-
-        const cancelled = await this._subscriptionRepository.update(id, {
+        return this._subscriptionRepository.update(id, {
             status: SubscriptionStatus.CANCELLED,
             endDate: new Date()
         });
-
-        return cancelled;
     }
 }
 

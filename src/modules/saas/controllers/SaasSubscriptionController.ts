@@ -2,35 +2,42 @@ import { Request, Response } from "express";
 import { CreateSaasSubscriptionSchema, UpdateSaasSubscriptionSchema } from "./schemas/SaasSubscriptionSchema";
 import { getSaasSubscriptionService } from "../factories/SaasSubscriptionServiceFactory";
 
+import { Subscription } from "../models";
+import { ErrorHandler } from "../../../shared/errors";
+
+
 class SaasSubscriptionController {
 
     createSubscription = async (req: Request, res: Response) => {
         try {
-
             await CreateSaasSubscriptionSchema.validate(req.body);
 
             const result = await getSaasSubscriptionService().createSubscription(req.body);
 
             return res.status(201).json(result);
         } catch (err: any) {
-            return res.status(400).json({ error: err.message });
+            if (err.name === 'ValidationError') {
+                return res.status(400).json({
+                    error: err.message,
+                    errors: err.errors
+                });
+            }
+            return ErrorHandler.handle(err, res);
         }
     }
 
     getAllSubscriptions = async (req: Request, res: Response) => {
         try {
-
             const result = await getSaasSubscriptionService().getAllSubscriptions();
 
             return res.status(200).json(result);
         } catch (err: any) {
-            return res.status(400).json({ error: err.message });
+            return ErrorHandler.handle(err, res);
         }
     }
 
     getSubscriptionById = async (req: Request, res: Response) => {
         try {
-
             const { id } = req.params;
 
             if (!id) {
@@ -41,13 +48,12 @@ class SaasSubscriptionController {
 
             return res.status(200).json(result);
         } catch (err: any) {
-            return res.status(404).json({ error: err.message });
+            return ErrorHandler.handle(err, res);
         }
     }
 
     updateSubscription = async (req: Request, res: Response) => {
         try {
-
             const { id } = req.params;
 
             if (!id) {
@@ -60,13 +66,18 @@ class SaasSubscriptionController {
 
             return res.status(200).json(result);
         } catch (err: any) {
-            return res.status(400).json({ error: err.message });
+            if (err.name === 'ValidationError') {
+                return res.status(400).json({
+                    error: err.message,
+                    errors: err.errors
+                });
+            }
+            return ErrorHandler.handle(err, res);
         }
     }
 
     cancelSubscription = async (req: Request, res: Response) => {
         try {
-
             const { id } = req.params;
 
             if (!id) {
@@ -77,7 +88,7 @@ class SaasSubscriptionController {
 
             return res.status(200).json(result);
         } catch (err: any) {
-            return res.status(400).json({ error: err.message });
+            return ErrorHandler.handle(err, res);
         }
     }
 }
