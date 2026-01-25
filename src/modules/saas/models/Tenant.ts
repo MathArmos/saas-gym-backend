@@ -15,6 +15,7 @@ export interface Tenant {
     province: string | null;
     city: string | null;
     status: TenantStatus;
+    isActive: boolean;
     createdAt: Date;
     updatedAt: Date;
 }

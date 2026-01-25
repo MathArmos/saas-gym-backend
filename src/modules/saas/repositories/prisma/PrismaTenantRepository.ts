@@ -24,7 +24,8 @@ class PrismaTenantRepository {
 
         return {
             ...tenant,
-            status: tenant.status
+            status: tenant.status,
+            isActive: tenant.status === 'ACTIVE'
         };
     }
 
@@ -35,7 +36,10 @@ class PrismaTenantRepository {
 
         if (!tenant) return null;
 
-        return tenant
+        return {
+            ...tenant,
+            isActive: tenant.status === 'ACTIVE'
+        }
     }
 
     async findByEmail(email: string): Promise<Tenant | null> {
@@ -45,7 +49,10 @@ class PrismaTenantRepository {
 
         if (!tenant) return null;
 
-        return tenant
+        return {
+            ...tenant,
+            isActive: tenant.status === 'ACTIVE'
+        }
     }
 
     async findBySlug(slug: string): Promise<Tenant | null> {
@@ -55,15 +62,22 @@ class PrismaTenantRepository {
 
         if (!tenant) return null;
 
-        return tenant
+        return {
+            ...tenant,
+            isActive: tenant.status === 'ACTIVE'
+        }
     }
 
     async findAllActive(): Promise<Tenant[]> {
-        return await prisma.tenant.findMany({
+        const tenants = await prisma.tenant.findMany({
             where: {
                 status: 'ACTIVE'
             }
-        })
+        });
+        return tenants.map(tenant => ({
+            ...tenant,
+            isActive: tenant.status === 'ACTIVE'
+        }));
     }
 
     async findById(id: string): Promise<Tenant | null> {
@@ -73,11 +87,14 @@ class PrismaTenantRepository {
 
         if (!tenant) return null;
 
-        return tenant
+        return {
+            ...tenant,
+            isActive: tenant.status === 'ACTIVE'
+        }
     }
 
 
-async update(id: string, data: UpdateTenantData): Promise<Tenant | null> {
+    async update(id: string, data: UpdateTenantData): Promise<Tenant | null> {
         const existingTenant = await prisma.tenant.findUnique({
             where: { id }
         });
@@ -106,8 +123,11 @@ async update(id: string, data: UpdateTenantData): Promise<Tenant | null> {
             data: updateData
         });
 
-        return tenant;
-        }
+        return {
+            ...tenant,
+            isActive: tenant.status === 'ACTIVE'
+        };
+    }
 
 }
 

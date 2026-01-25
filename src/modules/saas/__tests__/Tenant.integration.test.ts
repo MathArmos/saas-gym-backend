@@ -85,6 +85,10 @@ describe('Tenant Integration Tests', () => {
         setCustomerGateway(mockGateway);
     });
 
+    beforeEach(() => {
+        mockGateway.reset();
+    });
+
     afterAll(() => {
         resetTenantFactory();
     });
@@ -278,6 +282,13 @@ describe('Tenant Integration Tests', () => {
     });
 
     describe('PATCH /api/saas/tenants/:id/archive', () => {
+        // Reset tenant status to ACTIVE before archive tests
+        beforeAll(async () => {
+            await request(app)
+                .put(`${BASE_URL}/${createdTenantId}`)
+                .send({ status: 'ACTIVE' });
+        });
+
         it('should archive the tenant', async () => {
             const response = await request(app)
                 .patch(`${BASE_URL}/${createdTenantId}/archive`);

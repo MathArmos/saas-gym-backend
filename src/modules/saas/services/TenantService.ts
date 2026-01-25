@@ -10,7 +10,7 @@ class TenantService {
     constructor(
         private readonly _tenantRepository: PrismaTenantRepository,
         private readonly _customerGateway: ICustomerGateway
-    ) {}
+    ) { }
 
     async createTenant(data: ICreateTenant) {
 
@@ -113,7 +113,7 @@ class TenantService {
             throw new NotFoundError('Tenant não encontrado');
         }
 
-        if (existingTenant.status === 'SUSPENDED') {
+        if (existingTenant.status !== 'ACTIVE') {
             throw new ConflictError('Tenant já está arquivado ou suspenso');
         }
 

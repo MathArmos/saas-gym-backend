@@ -20,6 +20,7 @@ class InMemoryTenantRepository {
             province: data.province ?? null,
             city: data.city ?? null,
             status: TenantStatus.ACTIVE,
+            isActive: true,
             createdAt: new Date(),
             updatedAt: new Date()
         };
@@ -70,6 +71,7 @@ class InMemoryTenantRepository {
             province: data.province !== undefined ? data.province : currentTenant.province,
             city: data.city !== undefined ? data.city : currentTenant.city,
             status: data.status ?? currentTenant.status,
+            isActive: (data.status ?? currentTenant.status) === 'ACTIVE',
             createdAt: currentTenant.createdAt,
             updatedAt: new Date()
         };

@@ -161,7 +161,7 @@ model User {
   password  String
   name      String
   phone     String
-  role      TenantRole @default(RECEPTIONIST)
+  role      TenantRole @default(RECEPTIONIST) // verificar se essa role deveria estar selecionada
   isActive  Boolean    @default(true)
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
