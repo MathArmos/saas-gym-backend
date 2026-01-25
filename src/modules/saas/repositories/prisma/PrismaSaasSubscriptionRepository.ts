@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import prisma from '../../../../database/prisma';
-import { Subscription, CreateSaasSubscriptionData, UpdateSaasSubscriptionData } from '../../models';
+import { Subscription, CreateSaasSubscriptionData } from '../../models';
 
 class PrismaSaasSubscriptionRepository {
 
@@ -90,66 +90,22 @@ class PrismaSaasSubscriptionRepository {
         };
     }
 
-    async update(id: string, data: UpdateSaasSubscriptionData): Promise<Subscription | null> {
-        const existingSubscription = await prisma.subscription.findUnique({
-            where: { id }
-        });
-
-        if (!existingSubscription) {
-            return null;
-        }
-
-        const updateData: Prisma.SubscriptionUpdateInput = {};
-
-        if (data.status !== undefined) {
-            updateData.status = data.status;
-        }
-
-        if (data.planId !== undefined) {
-            updateData.plan = {
-            connect: { id: data.planId }
-            };
-        }
-
-        if (data.startDate !== undefined) {
-            updateData.startDate = data.startDate;
-        }
-
-        if (data.endDate !== undefined) {
-            updateData.endDate = data.endDate;
-        }
-
-        if (data.gatewaySubscriptionId !== undefined) {
-            updateData.gatewaySubscriptionId = data.gatewaySubscriptionId;
-        }
-
+    async update(id: string, data: Prisma.SubscriptionUpdateInput): Promise<Subscription> {
         const updatedSubscription = await prisma.subscription.update({
             where: { id },
-            data: updateData
+            data
         });
 
         return {
             ...updatedSubscription,
             status: updatedSubscription.status
         };
-}
+    }
 
-
-    async delete(id: string): Promise<boolean> {
-        
-        const existingSubscription = await prisma.subscription.findUnique({
-            where: { id }
-        });
-
-        if (!existingSubscription) {
-            return false;
-        }
-
+    async delete(id: string): Promise<void> {
         await prisma.subscription.delete({
             where: { id }
         });
-
-        return true;
     }
 }
 

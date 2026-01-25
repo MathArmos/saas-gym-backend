@@ -69,12 +69,12 @@ class SaasPlanService {
             }
         }
 
-        const updateData: Parameters<typeof this._saasPlanRepository.update>[1] = {};
+        const updateData: Record<string, unknown> = {};
 
         if (data.name !== undefined) updateData.name = data.name;
-        if (data.interval !== undefined) updateData.interval = data.interval as SaasInterval;
+        if (data.interval !== undefined) updateData.interval = data.interval;
         if (data.priceCents !== undefined) updateData.priceCents = data.priceCents;
-        if (data.paymentMethods !== undefined) updateData.paymentMethods = data.paymentMethods as string[];
+        if (data.paymentMethods !== undefined) updateData.paymentMethods = data.paymentMethods;
         if (data.features !== undefined) updateData.features = data.features;
         if (data.gatewayProductId !== undefined) updateData.gatewayProductId = data.gatewayProductId;
         if (data.isActive !== undefined) updateData.isActive = data.isActive;

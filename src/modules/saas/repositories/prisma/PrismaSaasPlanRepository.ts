@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import prisma from '../../../../database/prisma';
-import { SaasPlan, CreateSaasPlanData, UpdateSaasPlanData, SaasInterval } from '../../models';
+import { SaasPlan, CreateSaasPlanData, SaasInterval } from '../../models';
 
 class PrismaSaasPlanRepository {
 
@@ -66,30 +66,17 @@ class PrismaSaasPlanRepository {
         };
     }
 
-    async update(id: string, data: UpdateSaasPlanData): Promise<SaasPlan | null> {
-        const existingPlan = await prisma.saasPlan.findUnique({
-            where: { id }
-        });
-
-        if (!existingPlan) {
-            return null;
-        }
-
-        const updateData: Prisma.SaasPlanUpdateInput = {};
-
-        if (data.name !== undefined) updateData.name = data.name;
-        if (data.interval !== undefined) updateData.interval = data.interval;
-        if (data.priceCents !== undefined) updateData.priceCents = data.priceCents;
-        if (data.paymentMethods !== undefined) updateData.paymentMethods = data.paymentMethods as any[];
-        if (data.features !== undefined) updateData.features = data.features;
-        if (data.gatewayProductId !== undefined) updateData.gatewayProductId = data.gatewayProductId;
-        
+    async update(id: string, data: Prisma.SaasPlanUpdateInput): Promise<SaasPlan> {
         const saasPlan = await prisma.saasPlan.update({
             where: { id },
-            data: updateData
+            data
         });
 
-        return saasPlan;
+        return {
+            ...saasPlan,
+            interval: saasPlan.interval as SaasInterval,
+            paymentMethods: saasPlan.paymentMethods as string[]
+        };
     }
 }
 
