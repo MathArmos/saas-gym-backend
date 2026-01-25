@@ -1,10 +1,14 @@
-import InMemorySaasSubscriptionRepository from "../repositories/in-memory/InMemorySaasSubscriptionRepositry";
-import { SubscriptionStatus } from "../models";
+import { Subscription, SubscriptionStatus, UpdateSaasSubscriptionData } from "../models";
 import { IWebhookProcessor, NormalizedWebhookPayload, WebhookProcessResult } from "../../../shared/integrations/interfaces";
+
+interface ISubscriptionRepository {
+    findByGatewaySubscriptionId(gatewaySubscriptionId: string): Promise<Subscription | null>;
+    update(id: string, data: UpdateSaasSubscriptionData): Promise<Subscription | null>;
+}
 
 class SaasWebhookService {
     constructor(
-        private readonly _subscriptionRepository: InMemorySaasSubscriptionRepository,
+        private readonly _subscriptionRepository: ISubscriptionRepository,
         private readonly _webhookProcessor: IWebhookProcessor
     ) {}
 

@@ -4,6 +4,7 @@ import { ICustomerGateway } from "../../../shared/integrations/interfaces";
 import { PaymentGatewayError } from "../../../shared/integrations/interfaces";
 import { PaymentGatewayErrorHelper } from "../../../shared/integrations/errors/PaymentGatewayErrorsHelper";
 import { NotFoundError, ConflictError } from "../../../shared/errors";
+import { TenantStatus } from "../models";
 
 class TenantService {
 
@@ -99,7 +100,7 @@ class TenantService {
         if (data.phone !== undefined) updateData.phone = data.phone;
         if (data.slug !== undefined) updateData.slug = data.slug;
         if (data.gatewayApiKey !== undefined) updateData.gatewayApiKey = data.gatewayApiKey;
-        if (data.status !== undefined) updateData.status = data.status
+        if (data.status !== undefined) updateData.status = data.status as TenantStatus;
 
         const updatedTenant = await this._tenantRepository.update(id, updateData);
         return updatedTenant;

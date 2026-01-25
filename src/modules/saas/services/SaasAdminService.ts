@@ -64,8 +64,13 @@ class SaasAdminService {
         }
     }
 
-    // Não é necessário remover undefined, Prisma ignora automaticamente
-    const updatedSaasAdmin = await this._saasAdminRepository.update(id, data);
+    const updateData: Record<string, unknown> = {};
+    if (data.email) updateData.email = data.email;
+    if (data.password) updateData.password = data.password;
+    if (data.name) updateData.name = data.name;
+    if (data.role) updateData.role = data.role as SaasRole;
+
+    const updatedSaasAdmin = await this._saasAdminRepository.update(id, updateData);
 
 
     return this.excludePassword(updatedSaasAdmin);

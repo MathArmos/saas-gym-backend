@@ -50,7 +50,8 @@ class PrismaSaasAdminRepository {
     }
 
     async update(id: string, data: Prisma.SaasAdminUpdateInput): Promise<SaasAdmin> {
-    return prisma.saasAdmin.update({
+    
+        return prisma.saasAdmin.update({
         where: { id },
         data
     });
