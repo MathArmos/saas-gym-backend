@@ -2,6 +2,7 @@ import { ICreateSaasAdmin, IUpdateSaasAdmin } from "../controllers/schemas/SaasA
 import PrismaSaasAdminRepository from "../repositories/prisma/PrismaSaasAdminRepository";
 import { SaasRole, SaasAdmin, UpdateSaasAdminData } from "../models";
 import { NotFoundError, ConflictError } from "../../../shared/errors";
+import PasswordService from "../../auth/services/PasswordService";
 
 type SaasAdminWithoutPassword = Omit<SaasAdmin, 'password'>;
 
@@ -23,8 +24,11 @@ class SaasAdminService {
             throw new ConflictError('Email já cadastrado');
         }
 
+        const hashedPassword = await PasswordService.hash(data.password);
+
         const createData = {
             ...data,
+            password: hashedPassword,
             role: data.role as SaasRole
         };
 
@@ -66,7 +70,7 @@ class SaasAdminService {
 
     const updateData: Record<string, unknown> = {};
     if (data.email) updateData.email = data.email;
-    if (data.password) updateData.password = data.password;
+    if (data.password) updateData.password = await PasswordService.hash(data.password);
     if (data.name) updateData.name = data.name;
     if (data.role) updateData.role = data.role as SaasRole;
 
