@@ -46,6 +46,26 @@ export interface AsaasCustomerResponse {
 export type AsaasBillingType = 'BOLETO' | 'CREDIT_CARD' | 'PIX' | 'UNDEFINED';
 export type AsaasCycle = 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY' | 'QUARTERLY' | 'SEMIANNUALLY' | 'YEARLY';
 
+// Credit Card Types (for subscription with credit card)
+export interface AsaasCreditCard {
+    holderName: string;
+    number: string;
+    expiryMonth: string;
+    expiryYear: string;
+    ccv: string;
+}
+
+export interface AsaasCreditCardHolderInfo {
+    name: string;
+    email: string;
+    cpfCnpj: string;
+    postalCode: string;
+    addressNumber: string;
+    addressComplement?: string | null;
+    phone?: string | null;
+    mobilePhone?: string | null;
+}
+
 export interface CreateAsaasSubscriptionData {
     customer: string;
     billingType: AsaasBillingType;
@@ -54,6 +74,10 @@ export interface CreateAsaasSubscriptionData {
     nextDueDate: string;
     description?: string;
     externalReference?: string;
+    // Credit card fields (required when billingType is CREDIT_CARD)
+    creditCard?: AsaasCreditCard;
+    creditCardHolderInfo?: AsaasCreditCardHolderInfo;
+    remoteIp?: string;
 }
 
 export interface AsaasSubscriptionResponse {

@@ -1,6 +1,7 @@
 import AsaasClient from './AsaasClient';
 import {
-    IPaymentGateway,
+    ICustomerGateway,
+    ISubscriptionGateway,
     CreateCustomerData,
     UpdateCustomerData,
     CustomerResponse,
@@ -18,10 +19,10 @@ import {
 
 // ============================================================================
 // Asaas Payment Gateway Adapter
-// Implementa a interface genérica IPaymentGateway usando a API do Asaas
+// Implementa ICustomerGateway e ISubscriptionGateway para o módulo SaaS
 // ============================================================================
 
-class AsaasPaymentGateway implements IPaymentGateway {
+class AsaasPaymentGateway implements ICustomerGateway, ISubscriptionGateway {
     constructor(private readonly client: AsaasClient) {}
 
     // ========================================================================
@@ -34,9 +35,14 @@ class AsaasPaymentGateway implements IPaymentGateway {
         return this.fromAsaasCustomerResponse(response);
     }
 
-    async getCustomer(customerId: string): Promise<CustomerResponse> {
-        const response = await this.client.get<AsaasCustomerResponse>(`/customers/${customerId}`);
-        return this.fromAsaasCustomerResponse(response);
+    async getCustomer(customerId: string): Promise<CustomerResponse | null> {
+        try {
+            const response = await this.client.get<AsaasCustomerResponse>(`/customers/${customerId}`);
+            return this.fromAsaasCustomerResponse(response);
+        } catch (error: any) {
+            if (error.statusCode === 404) return null;
+            throw error;
+        }
     }
 
     async updateCustomer(customerId: string, data: UpdateCustomerData): Promise<CustomerResponse> {
@@ -55,23 +61,29 @@ class AsaasPaymentGateway implements IPaymentGateway {
     // ========================================================================
 
     async createSubscription(data: CreateSubscriptionData): Promise<SubscriptionResponse> {
-        const asaasData = {
+        const asaasData: Record<string, unknown> = {
             customer: data.customerId,
             billingType: this.toAsaasBillingType(data.billingType),
             value: data.value,
             cycle: this.toAsaasCycle(data.cycle),
-            nextDueDate: data.startDate,
-            description: data.description,
-            externalReference: data.externalReference
+            nextDueDate: data.startDate
         };
+
+        if (data.description) asaasData.description = data.description;
+        if (data.externalReference) asaasData.externalReference = data.externalReference;
 
         const response = await this.client.post<AsaasSubscriptionResponse>('/subscriptions', asaasData);
         return this.fromAsaasSubscriptionResponse(response);
     }
 
-    async getSubscription(subscriptionId: string): Promise<SubscriptionResponse> {
-        const response = await this.client.get<AsaasSubscriptionResponse>(`/subscriptions/${subscriptionId}`);
-        return this.fromAsaasSubscriptionResponse(response);
+    async getSubscription(subscriptionId: string): Promise<SubscriptionResponse | null> {
+        try {
+            const response = await this.client.get<AsaasSubscriptionResponse>(`/subscriptions/${subscriptionId}`);
+            return this.fromAsaasSubscriptionResponse(response);
+        } catch (error: any) {
+            if (error.statusCode === 404) return null;
+            throw error;
+        }
     }
 
     async cancelSubscription(subscriptionId: string): Promise<SubscriptionResponse> {
@@ -84,29 +96,34 @@ class AsaasPaymentGateway implements IPaymentGateway {
     // ========================================================================
 
     private toAsaasCustomerData(data: CreateCustomerData): Record<string, unknown> {
-        return {
+        const result: Record<string, unknown> = {
             name: data.name,
-            cpfCnpj: data.document,
-            email: data.email,
-            mobilePhone: data.phone?.replace(/\D/g, ''),
-            externalReference: data.externalReference,
-            postalCode: data.address?.postalCode,
-            address: data.address?.street,
-            addressNumber: data.address?.number,
-            province: data.address?.neighborhood
+            cpfCnpj: data.document
         };
+
+        if (data.email) result.email = data.email;
+        if (data.phone) result.mobilePhone = data.phone.replace(/\D/g, '');
+        if (data.externalReference) result.externalReference = data.externalReference;
+        if (data.address?.postalCode) result.postalCode = data.address.postalCode;
+        if (data.address?.street) result.address = data.address.street;
+        if (data.address?.number) result.addressNumber = data.address.number;
+        if (data.address?.neighborhood) result.province = data.address.neighborhood;
+
+        return result;
     }
 
     private toAsaasUpdateCustomerData(data: UpdateCustomerData): Record<string, unknown> {
-        return {
-            name: data.name,
-            email: data.email,
-            mobilePhone: data.phone?.replace(/\D/g, ''),
-            postalCode: data.address?.postalCode,
-            address: data.address?.street,
-            addressNumber: data.address?.number,
-            province: data.address?.neighborhood
-        };
+        const result: Record<string, unknown> = {};
+
+        if (data.name) result.name = data.name;
+        if (data.email) result.email = data.email;
+        if (data.phone) result.mobilePhone = data.phone.replace(/\D/g, '');
+        if (data.address?.postalCode) result.postalCode = data.address.postalCode;
+        if (data.address?.street) result.address = data.address.street;
+        if (data.address?.number) result.addressNumber = data.address.number;
+        if (data.address?.neighborhood) result.province = data.address.neighborhood;
+
+        return result;
     }
 
     private fromAsaasCustomerResponse(response: AsaasCustomerResponse): CustomerResponse {
@@ -114,9 +131,10 @@ class AsaasPaymentGateway implements IPaymentGateway {
             id: response.id,
             name: response.name,
             document: response.cpfCnpj,
-            email: response.email,
-            phone: response.mobilePhone || response.phone,
-            externalReference: response.externalReference
+            email: response.email ?? null,
+            phone: response.mobilePhone ?? response.phone ?? null,
+            mobilePhone: response.mobilePhone ?? null,
+            externalReference: response.externalReference ?? null
         };
     }
 
@@ -129,8 +147,8 @@ class AsaasPaymentGateway implements IPaymentGateway {
             cycle: this.fromAsaasCycle(response.cycle),
             startDate: response.nextDueDate,
             status: response.status,
-            description: response.description,
-            externalReference: response.externalReference
+            description: response.description ?? null,
+            externalReference: response.externalReference ?? null
         };
     }
 

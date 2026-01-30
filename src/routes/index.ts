@@ -7,6 +7,10 @@ import SaasWebhookController from "../modules/saas/controllers/SaasWebhookContro
 import AuthController from "../modules/auth/controllers/AuthController";
 import ModalityController from "../modules/tenant/controllers/ModalityController";
 import PlanController from "../modules/tenant/controllers/PlanController";
+import AdminController from "../modules/tenant/controllers/AdminController";
+import UserController from "../modules/tenant/controllers/UserController";
+import MemberController from "../modules/tenant/controllers/MemberController";
+import GatewayConfigController from "../modules/tenant/controllers/GatewayConfigController";
 import { authMiddleware } from "../middlewares";
 
 const routes = Router();
@@ -19,6 +23,10 @@ const saasWebhookController = new SaasWebhookController();
 const authController = new AuthController();
 const modalityController = new ModalityController();
 const planController = new PlanController();
+const adminController = new AdminController();
+const userController = new UserController();
+const memberController = new MemberController();
+const gatewayConfigController = new GatewayConfigController();
 
 // ==== Auth Routes (Public)
 routes.post('/api/auth/login', authController.login);
@@ -77,5 +85,35 @@ routes.get('/api/tenant/plans', planController.getAllPlans);
 routes.get('/api/tenant/plans/:id', planController.getPlanById);
 routes.put('/api/tenant/plans/:id', planController.updatePlan);
 routes.patch('/api/tenant/plans/:id/archive', planController.archivePlan);
+
+// ==== Admin (Tenant)
+routes.post('/api/tenant/admins', adminController.createAdmin);
+routes.get('/api/tenant/admins', adminController.getAllAdmins);
+routes.get('/api/tenant/admins/:id', adminController.getAdminById);
+routes.put('/api/tenant/admins/:id', adminController.updateAdmin);
+routes.patch('/api/tenant/admins/:id/archive', adminController.archiveAdmin);
+
+// === User (Tenant)
+routes.post('/api/tenant/users', userController.createUser);
+routes.get('/api/tenant/users', userController.getAllUsers);
+routes.get('/api/tenant/users/:id', userController.getUserById);
+routes.put('/api/tenant/users/:id', userController.updateUser);
+routes.patch('/api/tenant/users/:id/archive', userController.archiveUser);
+
+// === Member (Tenant)
+routes.post('/api/tenant/members', memberController.createMember);
+routes.get('/api/tenant/members', memberController.getAllMembers);
+routes.get('/api/tenant/members/:id', memberController.getMemberById);
+routes.put('/api/tenant/members/:id', memberController.updateMember);
+routes.delete('/api/tenant/members/:id/cancel', memberController.cancelMember);
+
+// === Gateway Config (Tenant)
+routes.post('/api/tenant/gateway/connect', gatewayConfigController.connectGateway);
+routes.get('/api/tenant/gateway', gatewayConfigController.getGatewayConfig);
+routes.put('/api/tenant/gateway', gatewayConfigController.updateGatewayConfig);
+routes.post('/api/tenant/gateway/revalidate', gatewayConfigController.revalidateGateway);
+routes.delete('/api/tenant/gateway', gatewayConfigController.disconnectGateway);
+routes.get('/api/tenant/gateway/providers', gatewayConfigController.getAvailableProviders);
+routes.get('/api/tenant/gateway/status', gatewayConfigController.checkGatewayStatus);
 
 export default routes;
