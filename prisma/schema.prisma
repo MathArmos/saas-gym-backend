@@ -65,8 +65,46 @@ model Tenant {
   members       Member[]
   payments      Payment[]
   webhookLogs   WebhookLog[]
+  gatewayConfig TenantGatewayConfig?
 
   @@map("tenants")
+}
+
+// ============================================================================
+// GATEWAY CONFIG - Configuração do gateway de pagamento do Tenant
+// ============================================================================
+
+model TenantGatewayConfig {
+  id              String            @id @default(uuid())
+  tenantId        String            @unique
+  provider        GatewayProvider   @default(ASAAS)
+  apiKey          String            // Criptografado na aplicação
+  environment     GatewayEnvironment @default(SANDBOX)
+  webhookSecret   String?
+  accountName     String?           // Nome da conta no gateway (retornado na validação)
+  accountEmail    String?           // Email da conta no gateway
+  accountId       String?           // ID da conta no gateway
+  isActive        Boolean           @default(true)
+  connectedAt     DateTime          @default(now())
+  lastValidatedAt DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  tenant          Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("tenant_gateway_configs")
+}
+
+enum GatewayProvider {
+  ASAAS
+  STRIPE
+  PAGSEGURO
+  MOCK
+}
+
+enum GatewayEnvironment {
+  SANDBOX
+  PRODUCTION
 }
 
 model SaasPlan {
@@ -234,10 +272,14 @@ model Member {
   serialCatraca       String?
   name                String
   cpf                 String
-  birthDate           DateTime
+  birthDate           String
   gender              Gender?
   address             String?
+  addressNumber       String?
+  addressComplement   String?
+  postalCode          String?
   phone               String
+  mobilePhone         String?
   email               String
   planId              String
   enrollmentDate      DateTime      @default(now())
