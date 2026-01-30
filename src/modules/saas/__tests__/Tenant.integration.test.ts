@@ -25,18 +25,16 @@ class MockCustomerGateway implements ICustomerGateway {
             document: data.document,
             email: data.email ?? null,
             phone: data.phone ?? null,
+            mobilePhone: data.mobilePhone ?? null,
             externalReference: data.externalReference ?? null
         };
         this.customers.set(id, customer);
         return customer;
     }
 
-    async getCustomer(customerId: string): Promise<CustomerResponse> {
+    async getCustomer(customerId: string): Promise<CustomerResponse | null> {
         const customer = this.customers.get(customerId);
-        if (!customer) {
-            throw new Error('Customer not found');
-        }
-        return customer;
+        return customer ?? null;
     }
 
     async updateCustomer(customerId: string, data: UpdateCustomerData): Promise<CustomerResponse> {

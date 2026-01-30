@@ -1,10 +1,9 @@
-import { ICreateTenant, IUpdateTenant } from "../controllers/schemas/TenantSchema";
 import PrismaTenantRepository from "../repositories/prisma/PrismaTenantRepository";
 import { ICustomerGateway } from "../../../shared/integrations/interfaces";
 import { PaymentGatewayError } from "../../../shared/integrations/interfaces";
 import { PaymentGatewayErrorHelper } from "../../../shared/integrations/errors/PaymentGatewayErrorsHelper";
 import { NotFoundError, ConflictError } from "../../../shared/errors";
-import { TenantStatus } from "../models";
+import { TenantStatus, CreateTenantInput, UpdateTenantInput } from "../models";
 
 class TenantService {
 
@@ -13,7 +12,7 @@ class TenantService {
         private readonly _customerGateway: ICustomerGateway
     ) { }
 
-    async createTenant(data: ICreateTenant) {
+    async createTenant(data: CreateTenantInput) {
 
         const existingCnpj = await this._tenantRepository.findByCnpj(data.cnpj);
 
@@ -71,7 +70,7 @@ class TenantService {
         return tenant;
     }
 
-    async updateTenant(id: string, data: IUpdateTenant) {
+    async updateTenant(id: string, data: UpdateTenantInput) {
 
         const existingTenant = await this._tenantRepository.findById(id);
 

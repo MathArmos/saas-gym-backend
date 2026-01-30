@@ -24,6 +24,17 @@ export interface UpdateSaasSubscriptionData {
     status?: $Enums.SubscriptionStatus;
     planId?: string;
     startDate?: Date;
-    endDate?: Date;    
+    endDate?: Date;
     gatewaySubscriptionId?: string;
+}
+
+// Input types for Service layer (from Controller validation)
+export interface CreateSaasSubscriptionInput {
+    tenantId: string;
+    planId: string;
+    billingType: 'BOLETO' | 'CREDIT_CARD' | 'PIX' | 'UNDEFINED';
+}
+
+export interface UpdateSaasSubscriptionInput {
+    status?: 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'CANCELLED';
 }

@@ -49,3 +49,21 @@ export interface UpdateTenantData {
     city?: string;
     status?: TenantStatus;
 }
+
+// Input types for Service layer (from Controller validation)
+export interface CreateTenantInput {
+    cnpj: string;
+    name: string;
+    email: string;
+    phone: string;
+    slug: string;
+}
+
+export interface UpdateTenantInput {
+    name?: string;
+    email?: string;
+    phone?: string;
+    slug?: string;
+    gatewayApiKey?: string;
+    status?: 'ACTIVE' | 'SUSPENDED' | 'CANCELLED';
+}

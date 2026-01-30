@@ -1,6 +1,5 @@
-import { ICreateSaasAdmin, IUpdateSaasAdmin } from "../controllers/schemas/SaasAdminSchema";
 import PrismaSaasAdminRepository from "../repositories/prisma/PrismaSaasAdminRepository";
-import { SaasRole, SaasAdmin, UpdateSaasAdminData } from "../models";
+import { SaasRole, SaasAdmin, UpdateSaasAdminData, CreateSaasAdminData } from "../models";
 import { NotFoundError, ConflictError } from "../../../shared/errors";
 import PasswordService from "../../auth/services/PasswordService";
 
@@ -16,7 +15,7 @@ class SaasAdminService {
         return adminWithoutPassword;
     }
 
-    async createSaasAdmin(data: ICreateSaasAdmin) {
+    async createSaasAdmin(data: CreateSaasAdminData) {
 
         const existingEmail = await this._saasAdminRepository.findByEmail(data.email);
 
@@ -54,7 +53,7 @@ class SaasAdminService {
         return this.excludePassword(saasAdmin);
     }
 
-    async updateSaasAdmin(id: string, data: IUpdateSaasAdmin) {
+    async updateSaasAdmin(id: string, data: UpdateSaasAdminData) {
     const existingSaasAdmin = await this._saasAdminRepository.findById(id);
 
     if (!existingSaasAdmin) {

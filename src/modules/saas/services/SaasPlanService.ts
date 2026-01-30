@@ -1,6 +1,5 @@
 import PrismaSaasPlanRepository from "../repositories/prisma/PrismaSaasPlanRepository";
-import { ICreateSaasPlan, IUpdateSaasPlan } from "../controllers/schemas/SaasPlanSchema";
-import { SaasInterval } from "../models";
+import { CreateSaasPlanData, SaasInterval, UpdateSaasPlanData } from "../models";
 import { NotFoundError, ConflictError } from "../../../shared/errors";
 
 class SaasPlanService {
@@ -8,7 +7,7 @@ class SaasPlanService {
     constructor(
         private readonly _saasPlanRepository: PrismaSaasPlanRepository) {}
 
-    async createSaasPlan(data: ICreateSaasPlan) {
+    async createSaasPlan(data: CreateSaasPlanData) {
         const existingPlan = await this._saasPlanRepository.findByNameAndInterval(
             data.name,
             data.interval as SaasInterval
@@ -48,7 +47,7 @@ class SaasPlanService {
         return plan;
     }
 
-    async updateSaasPlan(id: string, data: IUpdateSaasPlan) {
+    async updateSaasPlan(id: string, data: UpdateSaasPlanData) {
         const existingPlan = await this._saasPlanRepository.findById(id);
 
         if (!existingPlan) {

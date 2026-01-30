@@ -1,9 +1,8 @@
-import { ICreateSaasSubscription, IUpdateSaasSubscription } from "../controllers/schemas/SaasSubscriptionSchema";
 import PrismaSaasSubscriptionRepository from "../repositories/prisma/PrismaSaasSubscriptionRepository";
 import PrismaTenantRepository from "../repositories/prisma/PrismaTenantRepository";
 import PrismaSaasPlanRepository from "../repositories/prisma/PrismaSaasPlanRepository";
 import { ISubscriptionGateway, BillingType, BillingCycle } from "../../../shared/integrations/interfaces";
-import { SubscriptionStatus, UpdateSaasSubscriptionData } from "../models";
+import { SubscriptionStatus, UpdateSaasSubscriptionData, CreateSaasSubscriptionInput, UpdateSaasSubscriptionInput } from "../models";
 import { PaymentGatewayError } from "../../../shared/integrations/interfaces";
 import { PaymentGatewayErrorHelper } from "../../../shared/integrations/errors/PaymentGatewayErrorsHelper";
 import { NotFoundError, ConflictError, BadRequestError } from "../../../shared/errors";
@@ -17,7 +16,7 @@ class SaasSubscriptionService {
         private readonly _subscriptionGateway: ISubscriptionGateway
     ) {}
 
-    async createSubscription(data: ICreateSaasSubscription) {
+    async createSubscription(data: CreateSaasSubscriptionInput) {
 
         const tenant = await this._tenantRepository.findById(data.tenantId);
 
@@ -78,7 +77,7 @@ class SaasSubscriptionService {
         return this._subscriptionRepository.findByTenantId(tenantId);
     }
 
-    async updateSubscription(id: string, data: IUpdateSaasSubscription) {
+    async updateSubscription(id: string, data: UpdateSaasSubscriptionInput) {
         const subscription = await this._subscriptionRepository.findById(id);
         if (!subscription) throw new NotFoundError('Assinatura não encontrada');
         if (!subscription.gatewaySubscriptionId) return subscription;
@@ -88,18 +87,24 @@ class SaasSubscriptionService {
         try {
             const gatewaySubscription = await this._subscriptionGateway.getSubscription(subscription.gatewaySubscriptionId);
 
-            switch (gatewaySubscription.status.toUpperCase()) {
-                case 'ACTIVE':
-                    updateData.status = SubscriptionStatus.ACTIVE;
-                    break;
-                case 'INACTIVE':
-                    updateData.status = SubscriptionStatus.SUSPENDED;
-                    break;
-                case 'EXPIRED':
-                    updateData.status = SubscriptionStatus.CANCELLED;
-                    break;
-                default:
-                    console.warn(`Status de assinatura desconhecido do gateway: ${gatewaySubscription.status}`);
+            if (!gatewaySubscription) {
+                // Subscription não encontrada no gateway, considerar cancelada
+                updateData.status = SubscriptionStatus.CANCELLED;
+                updateData.endDate = new Date();
+            } else {
+                switch (gatewaySubscription.status.toUpperCase()) {
+                    case 'ACTIVE':
+                        updateData.status = SubscriptionStatus.ACTIVE;
+                        break;
+                    case 'INACTIVE':
+                        updateData.status = SubscriptionStatus.SUSPENDED;
+                        break;
+                    case 'EXPIRED':
+                        updateData.status = SubscriptionStatus.CANCELLED;
+                        break;
+                    default:
+                        console.warn(`Status de assinatura desconhecido do gateway: ${gatewaySubscription.status}`);
+                }
             }
 
         } catch (error: any) {
