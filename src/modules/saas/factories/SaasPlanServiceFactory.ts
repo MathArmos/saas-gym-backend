@@ -40,7 +40,3 @@ export const resetSaasPlanFactory = (): void => {
     _saasPlanRepository = null;
     _useInMemory = false;
 };
-
-// Backward compatibility exports
-export const saasPlanRepository = getSaasPlanRepository();
-export const saasPlanService = getSaasPlanService();

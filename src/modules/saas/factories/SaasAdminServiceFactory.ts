@@ -40,7 +40,3 @@ export const resetSaasAdminFactory = (): void => {
     _saasAdminRepository = null;
     _useInMemory = false;
 };
-
-// Backward compatibility exports
-export const saasAdminRepository = getSaasAdminRepository();
-export const saasAdminService = getSaasAdminService();

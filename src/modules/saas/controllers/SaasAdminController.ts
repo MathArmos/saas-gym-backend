@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 
 import { UpdateSaasAdminSchema, CreateSaasAdminSchema } from "./schemas/SaasAdminSchema";
 
-import { saasAdminService } from "../factories/SaasAdminServiceFactory";
+import { getSaasAdminService } from "../factories/SaasAdminServiceFactory";
 import { ErrorHandler } from "../../../shared/errors";
 class SaasAdminController {
     
@@ -10,7 +10,7 @@ class SaasAdminController {
         try {
             await CreateSaasAdminSchema.validate(req.body);
 
-            const result = await saasAdminService.createSaasAdmin(req.body);
+            const result = await getSaasAdminService().createSaasAdmin(req.body);
 
             return res.status(201).json(result);
         } catch (err: any) {
@@ -26,7 +26,7 @@ class SaasAdminController {
 
     async getAllSaasAdmin(req: Request, res: Response) {
         try {
-            const result = await saasAdminService.getAllSaasAdmin();
+            const result = await getSaasAdminService().getAllSaasAdmin();
 
             return res.status(200).json(result);
 
@@ -43,7 +43,7 @@ class SaasAdminController {
                 return res.status(400).json({ error: 'ID é obrigatório' });
             }
 
-            const result = await saasAdminService.getSaasAdminById(id);
+            const result = await getSaasAdminService().getSaasAdminById(id);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -62,7 +62,7 @@ class SaasAdminController {
         // validação Yup
         await UpdateSaasAdminSchema.validate(req.body, { strict: true });
 
-        const result = await saasAdminService.updateSaasAdmin(id, req.body);
+        const result = await getSaasAdminService().updateSaasAdmin(id, req.body);
 
         return res.status(200).json(result);
     } catch (err: any) {
@@ -85,7 +85,7 @@ class SaasAdminController {
                 return res.status(400).json({ error: 'ID é obrigatório' });
             }
 
-            const result = await saasAdminService.archiveSaasAdmin(id);
+            const result = await getSaasAdminService().archiveSaasAdmin(id);
 
             return res.status(200).json(result);
         } catch (err: any) {

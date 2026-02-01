@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { CreateSaasPlanData, UpdateSaasPlanData } from "./schemas/SaasPlanSchema";
-import { saasPlanService } from "../factories/SaasPlanServiceFactory";
+import { getSaasPlanService } from "../factories/SaasPlanServiceFactory";
 import { ErrorHandler } from "../../../shared/errors";
 
 class SaasPlanController {
@@ -9,7 +9,7 @@ class SaasPlanController {
         try {
             await CreateSaasPlanData.validate(req.body);
 
-            const result = await saasPlanService.createSaasPlan(req.body);
+            const result = await getSaasPlanService().createSaasPlan(req.body);
 
             return res.status(201).json(result);
         } catch (err: any) {
@@ -25,7 +25,7 @@ class SaasPlanController {
 
     getAllSaasPlans = async (req: Request, res: Response) => {
         try {
-            const result = await saasPlanService.getAllSaasPlans();
+            const result = await getSaasPlanService().getAllSaasPlans();
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -41,7 +41,7 @@ class SaasPlanController {
                 return res.status(400).json({ error: 'ID é obrigatório' });
             }
 
-            const result = await saasPlanService.getSaasPlanById(id);
+            const result = await getSaasPlanService().getSaasPlanById(id);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -59,7 +59,7 @@ class SaasPlanController {
 
             await UpdateSaasPlanData.validate(req.body, { strict: true });
 
-            const result = await saasPlanService.updateSaasPlan(id, req.body);
+            const result = await getSaasPlanService().updateSaasPlan(id, req.body);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -81,7 +81,7 @@ class SaasPlanController {
                 return res.status(400).json({ error: 'ID é obrigatório' });
             }
 
-            const result = await saasPlanService.archiveSaasPlan(id);
+            const result = await getSaasPlanService().archiveSaasPlan(id);
 
             return res.status(200).json(result);
         } catch (err: any) {

@@ -1,9 +1,21 @@
 import request from 'supertest';
 import app from '../../../app.js';
 
+// Factory imports
+import {
+    setSaasPlanRepository,
+    resetSaasPlanFactory
+} from '../factories/SaasPlanServiceFactory.js';
+
+// Repository imports
+import InMemorySaasPlanRepository from '../repositories/in-memory/InMemorySaasPlanRepository.js';
+
 describe('SaasPlan Integration Tests', () => {
     const BASE_URL = '/api/saas/plans';
     let createdPlanId: string;
+
+    // Shared repository instance
+    let planRepository: InMemorySaasPlanRepository;
 
     const validPlan = {
         name: 'Premium',
@@ -11,6 +23,17 @@ describe('SaasPlan Integration Tests', () => {
         priceCents: 19900,
         paymentMethods: ['PIX', 'CREDIT_CARD', 'BOLETO']
     };
+
+    beforeAll(() => {
+        // Create and inject in-memory repository
+        planRepository = new InMemorySaasPlanRepository();
+        setSaasPlanRepository(planRepository);
+    });
+
+    afterAll(() => {
+        // Reset factory to avoid state leaking to other test suites
+        resetSaasPlanFactory();
+    });
 
     describe('POST /api/saas/plans', () => {
         it('should create a new plan with valid data', async () => {
@@ -28,12 +51,12 @@ describe('SaasPlan Integration Tests', () => {
             createdPlanId = response.body.id;
         });
 
-        it('should return 400 when creating duplicate plan (same name + interval)', async () => {
+        it('should return 409 when creating duplicate plan (same name + interval)', async () => {
             const response = await request(app)
                 .post(BASE_URL)
                 .send(validPlan);
 
-            expect(response.status).toBe(400);
+            expect(response.status).toBe(409);
             expect(response.body).toHaveProperty('error');
         });
 
@@ -125,11 +148,11 @@ describe('SaasPlan Integration Tests', () => {
             expect(response.body.isActive).toBe(false);
         });
 
-        it('should return 400 when archiving already archived plan', async () => {
+        it('should return 409 when archiving already archived plan', async () => {
             const response = await request(app)
                 .patch(`${BASE_URL}/${createdPlanId}/archive`);
 
-            expect(response.status).toBe(400);
+            expect(response.status).toBe(409);
             expect(response.body).toHaveProperty('error');
         });
     });

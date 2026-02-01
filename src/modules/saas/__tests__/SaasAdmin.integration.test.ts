@@ -1,9 +1,21 @@
 import request from 'supertest';
 import app from '../../../app.js';
 
+// Factory imports
+import {
+    setSaasAdminRepository,
+    resetSaasAdminFactory
+} from '../factories/SaasAdminServiceFactory.js';
+
+// Repository imports
+import InMemorySaasAdminRepository from '../repositories/in-memory/InMemorySaasAdminRepository.js';
+
 describe('SaasAdmin Integration Tests', () => {
     const BASE_URL = '/api/saas/admin';
     let createdAdminId: string;
+
+    // Shared repository instance
+    let adminRepository: InMemorySaasAdminRepository;
 
     const validAdmin = {
         email: 'newadmin@test.com',
@@ -11,6 +23,17 @@ describe('SaasAdmin Integration Tests', () => {
         name: 'Admin Test',
         role: 'SUPER_ADMIN'
     };
+
+    beforeAll(() => {
+        // Create and inject in-memory repository
+        adminRepository = new InMemorySaasAdminRepository();
+        setSaasAdminRepository(adminRepository);
+    });
+
+    afterAll(() => {
+        // Reset factory to avoid state leaking to other test suites
+        resetSaasAdminFactory();
+    });
 
     describe('POST /api/saas/admin', () => {
         it('should create a new admin with valid data', async () => {
@@ -29,12 +52,12 @@ describe('SaasAdmin Integration Tests', () => {
             createdAdminId = response.body.id;
         });
 
-        it('should return 400 when creating admin with duplicate email', async () => {
+        it('should return 409 when creating admin with duplicate email', async () => {
             const response = await request(app)
                 .post(BASE_URL)
                 .send(validAdmin);
 
-            expect(response.status).toBe(400);
+            expect(response.status).toBe(409);
             expect(response.body).toHaveProperty('error');
         });
 
@@ -139,11 +162,11 @@ describe('SaasAdmin Integration Tests', () => {
             expect(response.body).not.toHaveProperty('password');
         });
 
-        it('should return 400 when archiving already archived admin', async () => {
+        it('should return 409 when archiving already archived admin', async () => {
             const response = await request(app)
                 .patch(`${BASE_URL}/${createdAdminId}/archive`);
 
-            expect(response.status).toBe(400);
+            expect(response.status).toBe(409);
             expect(response.body).toHaveProperty('error');
         });
     });
