@@ -66,6 +66,10 @@ model Tenant {
   payments      Payment[]
   webhookLogs   WebhookLog[]
   gatewayConfig TenantGatewayConfig?
+  goals              TenantGoal[]
+  wellhubConfig      WellhubGymConfig?
+  wellhubUsers       WellhubUser[]
+  wellhubCheckins    WellhubCheckin[]
 
   @@map("tenants")
 }
@@ -377,4 +381,92 @@ model WebhookLog {
   @@index([tenantId, processed])
   @@index([tenantId, createdAt])
   @@map("webhook_logs")
+}
+
+// ============================================================================
+// TENANT GOALS - Metas financeiras do Tenant
+// ============================================================================
+
+model TenantGoal {
+  id           String   @id @default(uuid())
+  tenantId     String
+  year         Int
+  month        Int      // 1-12
+  revenueCents Int      // Meta de receita em centavos
+  membersCount Int?     // Meta de membros (opcional)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, year, month])
+  @@index([tenantId])
+  @@map("tenant_goals")
+}
+
+// ============================================================================
+// WELLHUB (GYMPASS) - Integração de check-in automático
+// ============================================================================
+
+enum WellhubCheckinStatus {
+  PENDING
+  VALIDATED
+  FAILED
+}
+
+model WellhubGymConfig {
+  id              String   @id @default(uuid())
+  tenantId        String   @unique
+  wellhubGymId    Int      @unique
+  webhookSecret   String?
+  authToken       String?
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("wellhub_gym_configs")
+}
+
+model WellhubUser {
+  id           String   @id @default(uuid())
+  tenantId     String
+  wellhubId    String
+  firstName    String
+  lastName     String
+  email        String?
+  phone        String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant   Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  checkins WellhubCheckin[]
+
+  @@unique([tenantId, wellhubId])
+  @@index([tenantId])
+  @@map("wellhub_users")
+}
+
+model WellhubCheckin {
+  id                 String               @id @default(uuid())
+  tenantId           String
+  wellhubUserId      String
+  wellhubGymId       Int
+  productId          Int?
+  productDescription String?
+  status             WellhubCheckinStatus @default(PENDING)
+  errorMessage       String?
+  webhookReceivedAt  DateTime             @default(now())
+  validatedAt        DateTime?
+  createdAt          DateTime             @default(now())
+
+  tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  wellhubUser WellhubUser @relation(fields: [wellhubUserId], references: [id])
+
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@index([tenantId, createdAt])
+  @@map("wellhub_checkins")
 }
