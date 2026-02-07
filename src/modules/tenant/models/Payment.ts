@@ -6,13 +6,24 @@ export interface Payment {
     memberId: string;
     amountCents: number;
     dueDate: Date;
-    paymentDate?: Date;
-    description?: string;
-    gatewayPaymentId?: string;
-    gatewayInvoiceUrl?: string;
+    paymentDate: Date | null;
+    description: string | null;
+    gatewayPaymentId: string | null;
+    gatewayInvoiceUrl: string | null;
     status: PaymentStatus;
-    markedAsPaidBy?: string;
-    markedAsPaidAt?: Date;
+    markedAsPaidBy: string | null;
+    markedAsPaidAt: Date | null;
     createdAt: Date;
     updatedAt: Date;
 }
+
+// Using TypeScript utility types instead of separate interfaces
+export type CreatePayment = Pick<Payment, 'tenantId' | 'memberId' | 'amountCents' | 'dueDate'> & {
+    description?: string;
+};
+
+export type UpdatePayment = Partial<Pick<Payment, 'amountCents' | 'dueDate' | 'description'>>;
+
+export type MarkAsPaid = {
+    markedAsPaidBy: string;
+};

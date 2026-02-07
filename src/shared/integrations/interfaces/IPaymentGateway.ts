@@ -207,6 +207,8 @@ export interface ISubscriptionGateway {
 export interface IPaymentGatewayOperations {
     createPayment(data: CreatePaymentData): Promise<PaymentResponse>;
     getPayment(paymentId: string): Promise<PaymentResponse | null>;
+    resendPaymentNotification(paymentId: string): Promise<boolean>;
+    receivePaymentManual(paymentId: string, paymentDate: string, value: number): Promise<PaymentResponse>;
 }
 
 export interface IWebhookGateway {

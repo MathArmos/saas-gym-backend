@@ -109,6 +109,7 @@ export interface AsaasPaymentResponse {
     value: number;
     netValue: number;
     dueDate: string;
+    paymentDate: string | null;
     status: string;
     description: string | null;
     invoiceUrl: string | null;

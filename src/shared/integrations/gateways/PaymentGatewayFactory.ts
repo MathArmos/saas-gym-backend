@@ -3,9 +3,10 @@
  * Cria instâncias do gateway de pagamento baseado no provider configurado
  */
 
-import { IPaymentGateway, GatewayProvider, GatewayEnvironment } from '../interfaces/IPaymentGateway';
+import { IPaymentGateway, IPaymentGatewayOperations, GatewayProvider, GatewayEnvironment } from '../interfaces/IPaymentGateway';
 import AsaasGatewayAdapter from './asaas/AsaasGatewayAdapter';
 import MockGatewayAdapter from './mock/MockGatewayAdapter';
+import { AsaasClient, AsaasPaymentGateway } from '../asaas';
 
 export interface GatewayConfig {
     provider: GatewayProvider;
@@ -40,6 +41,32 @@ class PaymentGatewayFactory {
 
             default:
                 throw new Error(`Provider de gateway não suportado: ${provider}`);
+        }
+    }
+
+    /**
+     * Cria uma instância do gateway para operações de pagamento (cobranças avulsas)
+     * @param config - Configuração do gateway (provider, apiKey, environment)
+     * @returns Instância implementando IPaymentGatewayOperations
+     */
+    static createPaymentOperations(config: GatewayConfig): IPaymentGatewayOperations {
+        const { provider, apiKey, environment } = config;
+
+        switch (provider) {
+            case 'ASAAS': {
+                const baseUrl = environment === 'PRODUCTION'
+                    ? 'https://api.asaas.com/v3'
+                    : 'https://api-sandbox.asaas.com/v3';
+                const client = new AsaasClient(apiKey, baseUrl);
+                return new AsaasPaymentGateway(client);
+            }
+
+            case 'MOCK':
+                // Mock retorna o mesmo adapter que implementa ambas interfaces
+                return new MockGatewayAdapter() as unknown as IPaymentGatewayOperations;
+
+            default:
+                throw new Error(`Provider de gateway não suportado para operações de pagamento: ${provider}`);
         }
     }
 

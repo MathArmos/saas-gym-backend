@@ -2,11 +2,14 @@ import AsaasClient from './AsaasClient';
 import {
     ICustomerGateway,
     ISubscriptionGateway,
+    IPaymentGatewayOperations,
     CreateCustomerData,
     UpdateCustomerData,
     CustomerResponse,
     CreateSubscriptionData,
     SubscriptionResponse,
+    CreatePaymentData,
+    PaymentResponse,
     BillingType,
     BillingCycle
 } from '../interfaces';
@@ -14,7 +17,8 @@ import {
     AsaasBillingType,
     AsaasCycle,
     AsaasCustomerResponse,
-    AsaasSubscriptionResponse
+    AsaasSubscriptionResponse,
+    AsaasPaymentResponse
 } from './types';
 
 // ============================================================================
@@ -22,8 +26,8 @@ import {
 // Implementa ICustomerGateway e ISubscriptionGateway para o módulo SaaS
 // ============================================================================
 
-class AsaasPaymentGateway implements ICustomerGateway, ISubscriptionGateway {
-    constructor(private readonly client: AsaasClient) {}
+class AsaasPaymentGateway implements ICustomerGateway, ISubscriptionGateway, IPaymentGatewayOperations {
+    constructor(private readonly client: AsaasClient) { }
 
     // ========================================================================
     // Customer Methods
@@ -179,6 +183,74 @@ class AsaasPaymentGateway implements ICustomerGateway, ISubscriptionGateway {
 
     private fromAsaasCycle(cycle: AsaasCycle): BillingCycle {
         return cycle as BillingCycle;
+    }
+
+    // ========================================================================
+    // Payment Methods (IPaymentGatewayOperations)
+    // ========================================================================
+
+    async createPayment(data: CreatePaymentData): Promise<PaymentResponse> {
+        const asaasData: Record<string, unknown> = {
+            customer: data.customerId,
+            billingType: this.toAsaasBillingType(data.billingType),
+            value: data.value,
+            dueDate: data.dueDate
+        };
+
+        if (data.description) asaasData.description = data.description;
+        if (data.externalReference) asaasData.externalReference = data.externalReference;
+
+        const response = await this.client.post<AsaasPaymentResponse>('/payments', asaasData);
+        return this.fromAsaasPaymentResponse(response);
+    }
+
+    async getPayment(paymentId: string): Promise<PaymentResponse | null> {
+        try {
+            const response = await this.client.get<AsaasPaymentResponse>(`/payments/${paymentId}`);
+            return this.fromAsaasPaymentResponse(response);
+        } catch (error: any) {
+            if (error.statusCode === 404) return null;
+            throw error;
+        }
+    }
+
+    async resendPaymentNotification(paymentId: string): Promise<boolean> {
+        try {
+            await this.client.post(`/payments/${paymentId}/notifications`, {});
+            return true;
+        } catch (error: any) {
+            console.error('Error resending payment notification:', error);
+            return false;
+        }
+    }
+
+    async receivePaymentManual(paymentId: string, paymentDate: string, value: number): Promise<PaymentResponse> {
+        const response = await this.client.post<AsaasPaymentResponse>(
+            `/payments/${paymentId}/receiveInCash`,
+            {
+                paymentDate,
+                value
+            }
+        );
+        return this.fromAsaasPaymentResponse(response);
+    }
+
+    private fromAsaasPaymentResponse(response: AsaasPaymentResponse): PaymentResponse {
+        return {
+            id: response.id,
+            customerId: response.customer,
+            billingType: this.fromAsaasBillingType(response.billingType),
+            value: response.value,
+            netValue: response.netValue || response.value,
+            dueDate: response.dueDate,
+            paymentDate: response.paymentDate || null,
+            status: response.status,
+            description: response.description || null,
+            invoiceUrl: response.invoiceUrl || null,
+            pixQrCodeUrl: response.pixQrCodeUrl || null,
+            boletoUrl: response.bankSlipUrl || null,
+            externalReference: response.externalReference || null
+        };
     }
 }
 
