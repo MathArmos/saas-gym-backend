@@ -42,3 +42,9 @@ export enum PaymentStatus {
   MANUAL = 'MANUAL',
   CANCELLED = 'CANCELLED'
 }
+
+export enum WellhubCheckinStatus {
+  PENDING = 'PENDING',
+  VALIDATED = 'VALIDATED',
+  FAILED = 'FAILED'
+}

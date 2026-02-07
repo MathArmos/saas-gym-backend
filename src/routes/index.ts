@@ -11,6 +11,10 @@ import AdminController from "../modules/tenant/controllers/AdminController";
 import UserController from "../modules/tenant/controllers/UserController";
 import MemberController from "../modules/tenant/controllers/MemberController";
 import GatewayConfigController from "../modules/tenant/controllers/GatewayConfigController";
+import PaymentController from "../modules/tenant/controllers/PaymentController";
+import TenantGoalController from "../modules/tenant/controllers/TenantGoalController";
+import DashboardController from "../modules/tenant/controllers/DashboardController";
+import WellhubController from "../modules/tenant/controllers/WellhubController";
 import { authMiddleware } from "../middlewares";
 
 const routes = Router();
@@ -27,6 +31,10 @@ const adminController = new AdminController();
 const userController = new UserController();
 const memberController = new MemberController();
 const gatewayConfigController = new GatewayConfigController();
+const paymentController = new PaymentController();
+const tenantGoalController = new TenantGoalController();
+const dashboardController = new DashboardController();
+const wellhubController = new WellhubController();
 
 // ==== Auth Routes (Public)
 routes.post('/api/auth/login', authController.login);
@@ -115,5 +123,35 @@ routes.post('/api/tenant/gateway/revalidate', gatewayConfigController.revalidate
 routes.delete('/api/tenant/gateway', gatewayConfigController.disconnectGateway);
 routes.get('/api/tenant/gateway/providers', gatewayConfigController.getAvailableProviders);
 routes.get('/api/tenant/gateway/status', gatewayConfigController.checkGatewayStatus);
+
+// === Payment (Tenant)
+routes.post('/api/tenant/payments', paymentController.createPayment);
+routes.get('/api/tenant/payments', paymentController.getAllPayments);
+routes.get('/api/tenant/payments/:id', paymentController.getPaymentById);
+routes.get('/api/tenant/payments/member/:memberId', paymentController.getPaymentsByMemberId);
+routes.put('/api/tenant/payments/:id', paymentController.updatePayment);
+routes.patch('/api/tenant/payments/:id/mark-paid', paymentController.markAsPaid);
+routes.patch('/api/tenant/payments/:id/cancel', paymentController.cancelPayment);
+routes.post('/api/tenant/payments/:id/resend-notification', paymentController.resendNotification);
+
+// === Dashboard (Tenant)
+routes.get('/api/tenant/dashboard/summary', dashboardController.getSummary);
+routes.get('/api/tenant/dashboard/charts', dashboardController.getCharts);
+
+// === Goals (Tenant)
+routes.post('/api/tenant/dashboard/goals', tenantGoalController.createGoal);
+routes.get('/api/tenant/dashboard/goals', tenantGoalController.getAllGoals);
+routes.get('/api/tenant/dashboard/goals/:id', tenantGoalController.getGoalById);
+routes.put('/api/tenant/dashboard/goals/:id', tenantGoalController.updateGoal);
+routes.delete('/api/tenant/dashboard/goals/:id', tenantGoalController.deleteGoal);
+
+// === Wellhub Webhook (Public - no auth)
+routes.post('/api/webhooks/wellhub/checkin', wellhubController.handleWebhookCheckin);
+
+// === Wellhub (Tenant)
+routes.get('/api/tenant/wellhub/checkins', wellhubController.getCheckins);
+routes.get('/api/tenant/wellhub/config', wellhubController.getConfig);
+routes.post('/api/tenant/wellhub/config', wellhubController.createOrUpdateConfig);
+routes.get('/api/tenant/wellhub/users', wellhubController.getWellhubUsers);
 
 export default routes;
