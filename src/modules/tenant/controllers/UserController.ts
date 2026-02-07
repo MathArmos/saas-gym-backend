@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { CreateUserSchema, UpdateUserSchema } from './schemas/UserSchema';
-import { userService } from '../factories/UserServiceFactory';
+import { getUserService } from '../factories/UserServiceFactory';
 import { ErrorHandler } from '../../../shared/errors';
 
 class UserController {
@@ -9,7 +9,7 @@ class UserController {
         try {
             await CreateUserSchema.validate(req.body);
 
-            const result = await userService.createUser(req.body);
+            const result = await getUserService().createUser(req.body);
 
             return res.status(201).json(result);
         } catch (err: any) {
@@ -31,7 +31,7 @@ class UserController {
                 return res.status(400).json({ error: 'tenantId e obrigatorio' });
             }
 
-            const result = await userService.getAllUsers(tenantId);
+            const result = await getUserService().getAllUsers(tenantId);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -52,7 +52,7 @@ class UserController {
                 return res.status(400).json({ error: 'tenantId e obrigatorio' });
             }
 
-            const result = await userService.getUserById(id, tenantId);
+            const result = await getUserService().getUserById(id, tenantId);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -75,7 +75,7 @@ class UserController {
 
             await UpdateUserSchema.validate(req.body, { strict: true });
 
-            const result = await userService.updateUser(id, tenantId, req.body);
+            const result = await getUserService().updateUser(id, tenantId, req.body);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -102,7 +102,7 @@ class UserController {
                 return res.status(400).json({ error: 'tenantId e obrigatorio' });
             }
 
-            const result = await userService.archiveUser(id, tenantId);
+            const result = await getUserService().archiveUser(id, tenantId);
 
             return res.status(200).json(result);
         } catch (err: any) {

@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { CreateAdminSchema, UpdateAdminSchema } from './schemas/AdminSchema';
-import { adminService } from '../factories/AdminServiceFactory';
+import { getAdminService } from '../factories/AdminServiceFactory';
 import { ErrorHandler } from '../../../shared/errors';
 
 class AdminController {
@@ -9,7 +9,7 @@ class AdminController {
         try {
             await CreateAdminSchema.validate(req.body);
 
-            const result = await adminService.createAdmin(req.body);
+            const result = await getAdminService().createAdmin(req.body);
 
             return res.status(201).json(result);
         } catch (err: any) {
@@ -31,7 +31,7 @@ class AdminController {
                 return res.status(400).json({ error: 'tenantId e obrigatorio' });
             }
 
-            const result = await adminService.getAllAdmins(tenantId);
+            const result = await getAdminService().getAllAdmins(tenantId);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -52,7 +52,7 @@ class AdminController {
                 return res.status(400).json({ error: 'tenantId e obrigatorio' });
             }
 
-            const result = await adminService.getAdminById(id, tenantId);
+            const result = await getAdminService().getAdminById(id, tenantId);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -75,7 +75,7 @@ class AdminController {
 
             await UpdateAdminSchema.validate(req.body, { strict: true });
 
-            const result = await adminService.updateAdmin(id, tenantId, req.body);
+            const result = await getAdminService().updateAdmin(id, tenantId, req.body);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -102,7 +102,7 @@ class AdminController {
                 return res.status(400).json({ error: 'tenantId e obrigatorio' });
             }
 
-            const result = await adminService.archiveAdmin(id, tenantId);
+            const result = await getAdminService().archiveAdmin(id, tenantId);
 
             return res.status(200).json(result);
         } catch (err: any) {

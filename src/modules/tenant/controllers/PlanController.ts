@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { CreatePlanSchema, UpdatePlanSchema } from './schemas/PlanSchema';
-import { planService } from '../factories/PlanServiceFactory';
+import { getPlanService } from '../factories/PlanServiceFactory';
 import { ErrorHandler } from '../../../shared/errors';
 import { PlanInterval } from '../models/enums';
 
@@ -15,7 +15,7 @@ class PlanController {
                 interval: req.body.interval as PlanInterval
             };
 
-            const result = await planService.createPlan(data);
+            const result = await getPlanService().createPlan(data);
 
             return res.status(201).json(result);
         } catch (err: any) {
@@ -37,7 +37,7 @@ class PlanController {
                 return res.status(400).json({ error: 'tenantId e obrigatorio' });
             }
 
-            const result = await planService.getAllPlans(tenantId);
+            const result = await getPlanService().getAllPlans(tenantId);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -58,7 +58,7 @@ class PlanController {
                 return res.status(400).json({ error: 'tenantId e obrigatorio' });
             }
 
-            const result = await planService.getPlanById(id, tenantId);
+            const result = await getPlanService().getPlanById(id, tenantId);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -86,7 +86,7 @@ class PlanController {
                 interval: req.body.interval ? req.body.interval as PlanInterval : undefined
             };
 
-            const result = await planService.updatePlan(id, tenantId, data);
+            const result = await getPlanService().updatePlan(id, tenantId, data);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -113,7 +113,7 @@ class PlanController {
                 return res.status(400).json({ error: 'tenantId e obrigatorio' });
             }
 
-            const result = await planService.archivePlan(id, tenantId);
+            const result = await getPlanService().archivePlan(id, tenantId);
 
             return res.status(200).json(result);
         } catch (err: any) {

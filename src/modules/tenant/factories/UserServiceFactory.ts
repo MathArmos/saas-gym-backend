@@ -43,7 +43,3 @@ export const resetUserFactory = (): void => {
     _userRepository = null;
     _useInMemory = true;
 };
-
-// Backward compatibility exports
-export const userRepository = getUserRepository();
-export const userService = getUserService();

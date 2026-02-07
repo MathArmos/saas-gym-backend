@@ -50,7 +50,3 @@ export const resetPlanFactory = (): void => {
     _planRepository = null;
     _useInMemory = false;
 };
-
-// Backward compatibility exports
-export const planRepository = getPlanRepository();
-export const planService = getPlanService();

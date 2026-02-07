@@ -46,7 +46,3 @@ export const resetModalityFactory = (): void => {
     _modalityRepository = null;
     _useInMemory = false;
 };
-
-// Backward compatibility exports
-export const modalityRepository = getModalityRepository();
-export const modalityService = getModalityService();

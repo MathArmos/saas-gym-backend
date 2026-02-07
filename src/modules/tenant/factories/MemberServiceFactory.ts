@@ -1,6 +1,8 @@
 import { PrismaClient } from '@prisma/client';
 import InMemoryMemberRepository from '../repositories/in-memory/InMemoryMemberRepository';
 import PrismaMemberRepository from '../repositories/prisma/PrismaMemberRepository';
+import InMemoryPlanRepository from '../repositories/in-memory/InMemoryPlanRepository';
+import PrismaPlanRepository from '../repositories/prisma/PrismaPlanRepository';
 import PrismaGatewayConfigRepository from '../repositories/PrismaGatewayConfigRepository';
 import MemberService, { IMemberPaymentGateway } from '../services/MemberService';
 import { getPlanRepository } from './PlanServiceFactory';
@@ -9,6 +11,7 @@ const prisma = new PrismaClient();
 
 let _memberService: MemberService | null = null;
 let _memberRepository: PrismaMemberRepository | InMemoryMemberRepository | null = null;
+let _planRepository: PrismaPlanRepository | InMemoryPlanRepository | null = null;
 let _gatewayConfigRepository: PrismaGatewayConfigRepository | null = null;
 let _memberGatewayAdapter: IMemberPaymentGateway | null = null;
 let _useInMemory: boolean = false;
@@ -32,7 +35,7 @@ export const getGatewayConfigRepository = (): PrismaGatewayConfigRepository => {
 export const getMemberService = (): MemberService => {
     if (!_memberService) {
         const memberRepository = getMemberRepository();
-        const planRepository = getPlanRepository();
+        const planRepository = _planRepository || getPlanRepository();
         const gatewayConfigRepository = _useInMemory ? undefined : getGatewayConfigRepository();
 
         _memberService = new MemberService(
@@ -52,6 +55,11 @@ export const getMemberService = (): MemberService => {
 // Test utilities
 export const setMemberRepository = (repository: PrismaMemberRepository | InMemoryMemberRepository): void => {
     _memberRepository = repository;
+    _memberService = null;
+};
+
+export const setPlanRepository = (repository: PrismaPlanRepository | InMemoryPlanRepository): void => {
+    _planRepository = repository;
     _memberService = null;
 };
 
@@ -77,6 +85,7 @@ export const usePrismaRepository = (): void => {
 export const resetMemberFactory = (): void => {
     _memberService = null;
     _memberRepository = null;
+    _planRepository = null;
     _gatewayConfigRepository = null;
     _memberGatewayAdapter = null;
     _useInMemory = false;

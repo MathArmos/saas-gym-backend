@@ -46,7 +46,3 @@ export const resetAdminFactory = (): void => {
     _adminRepository = null;
     _useInMemory = false;
 };
-
-// Backward compatibility exports
-export const adminRepository = getAdminRepository();
-export const adminService = getAdminService();

@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { CreateModalitySchema, UpdateModalitySchema } from './schemas/ModalitySchema';
-import { modalityService } from '../factories/ModalityServiceFactory';
+import { getModalityService } from '../factories/ModalityServiceFactory';
 import { ErrorHandler } from '../../../shared/errors';
 
 class ModalityController {
@@ -9,7 +9,7 @@ class ModalityController {
         try {
             await CreateModalitySchema.validate(req.body);
 
-            const result = await modalityService.createModality(req.body);
+            const result = await getModalityService().createModality(req.body);
 
             return res.status(201).json(result);
         } catch (err: any) {
@@ -31,7 +31,7 @@ class ModalityController {
                 return res.status(400).json({ error: 'tenantId e obrigatorio' });
             }
 
-            const result = await modalityService.getAllModalities(tenantId);
+            const result = await getModalityService().getAllModalities(tenantId);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -52,7 +52,7 @@ class ModalityController {
                 return res.status(400).json({ error: 'tenantId e obrigatorio' });
             }
 
-            const result = await modalityService.getModalityById(id, tenantId);
+            const result = await getModalityService().getModalityById(id, tenantId);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -75,7 +75,7 @@ class ModalityController {
 
             await UpdateModalitySchema.validate(req.body, { strict: true });
 
-            const result = await modalityService.updateModality(id, tenantId, req.body);
+            const result = await getModalityService().updateModality(id, tenantId, req.body);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -102,7 +102,7 @@ class ModalityController {
                 return res.status(400).json({ error: 'tenantId e obrigatorio' });
             }
 
-            const result = await modalityService.archiveModality(id, tenantId);
+            const result = await getModalityService().archiveModality(id, tenantId);
 
             return res.status(200).json(result);
         } catch (err: any) {
