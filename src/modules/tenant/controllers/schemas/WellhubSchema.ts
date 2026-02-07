@@ -16,7 +16,7 @@ export const WellhubWebhookSchema = object({
             product: object({
                 id: number().integer().positive().required('product.id e obrigatorio'),
                 description: string().required('product.description e obrigatoria')
-            }).optional()
+            }).optional().default(undefined)
         }).required('gym e obrigatorio'),
         timestamp: number().required('timestamp e obrigatorio')
     }).required('event_data e obrigatorio')
