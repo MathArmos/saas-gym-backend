@@ -15,7 +15,12 @@ import PaymentController from "../modules/tenant/controllers/PaymentController";
 import TenantGoalController from "../modules/tenant/controllers/TenantGoalController";
 import DashboardController from "../modules/tenant/controllers/DashboardController";
 import WellhubController from "../modules/tenant/controllers/WellhubController";
-import { authMiddleware } from "../middlewares";
+import { authMiddleware, roleMiddleware } from "../middlewares";
+import {
+    adminCreationLimiter,
+    adminReadLimiter,
+    adminMutationLimiter
+} from "../middlewares/rateLimiter";
 
 const routes = Router();
 
@@ -48,14 +53,41 @@ routes.get('/api/saas/tenants/:id', tenantController.getTenantById);
 routes.put('/api/saas/tenants/:id', tenantController.updateTenant);
 routes.patch('/api/saas/tenants/:id/archive', tenantController.archiveTenant);
 
-// ==== Create SaasAdmin
-routes.post('/api/saas/admin', saasAdminController.createSaasAdmin);
+// ==== SaasAdmin Routes (SUPER_ADMIN only)
+routes.post('/api/saas/admin',
+    adminCreationLimiter,
+    authMiddleware,
+    roleMiddleware(['SUPER_ADMIN']),
+    saasAdminController.createSaasAdmin
+);
 
-routes.get('/api/saas/admin', saasAdminController.getAllSaasAdmin);
-routes.get('/api/saas/admin/:id', saasAdminController.getSaasAdminById);
+routes.get('/api/saas/admin',
+    adminReadLimiter,
+    authMiddleware,
+    roleMiddleware(['SUPER_ADMIN', 'SUPPORT']),
+    saasAdminController.getAllSaasAdmin
+);
 
-routes.put('/api/saas/admin/:id', saasAdminController.updateSaasAdmin);
-routes.patch('/api/saas/admin/:id/archive', saasAdminController.archiveSaasAdmin);
+routes.get('/api/saas/admin/:id',
+    adminReadLimiter,
+    authMiddleware,
+    roleMiddleware(['SUPER_ADMIN', 'SUPPORT']),
+    saasAdminController.getSaasAdminById
+);
+
+routes.put('/api/saas/admin/:id',
+    adminMutationLimiter,
+    authMiddleware,
+    roleMiddleware(['SUPER_ADMIN']),
+    saasAdminController.updateSaasAdmin
+);
+
+routes.patch('/api/saas/admin/:id/archive',
+    adminMutationLimiter,
+    authMiddleware,
+    roleMiddleware(['SUPER_ADMIN']),
+    saasAdminController.archiveSaasAdmin
+);
 
 // ==== SaasPlan
 routes.post('/api/saas/plans', saasPlanController.createSaasPlan);

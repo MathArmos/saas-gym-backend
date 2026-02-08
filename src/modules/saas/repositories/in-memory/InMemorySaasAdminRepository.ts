@@ -1,19 +1,26 @@
 import { randomUUID } from 'crypto';
+import bcrypt from 'bcrypt';
 import { SaasRole, SaasAdmin, CreateSaasAdminData, UpdateSaasAdminData } from '../../models';
 
 class InMemorySaasAdminRepository {
-    private saasAdmins: SaasAdmin[] = [
-        {
+    private saasAdmins: SaasAdmin[] = [];
+
+    constructor() {
+        // Initialize with hashed password
+        // Using synchronous hash to avoid async constructor
+        const hashedPassword = bcrypt.hashSync('TestPassword123!', 10);
+
+        this.saasAdmins.push({
             id: '1eb50f7b-7b8f-401e-bdf3-e833bd40ed7c',
             email: 'admin@test.com',
-            password: '123456',
+            password: hashedPassword,
             name: 'Admin Teste',
             role: SaasRole.SUPER_ADMIN,
             isActive: true,
             createdAt: new Date(),
             updatedAt: new Date()
-        }
-    ];
+        });
+    }
 
     async create(data: CreateSaasAdminData): Promise<SaasAdmin> {
         const saasAdmin: SaasAdmin = {

@@ -1,4 +1,5 @@
-import { Request, Response } from "express";
+import { Response } from "express";
+import { AuthenticatedRequest } from '../../../middlewares';
 
 import { UpdateSaasAdminSchema, CreateSaasAdminSchema } from "./schemas/SaasAdminSchema";
 
@@ -6,11 +7,11 @@ import { getSaasAdminService } from "../factories/SaasAdminServiceFactory";
 import { ErrorHandler } from "../../../shared/errors";
 class SaasAdminController {
     
-    async createSaasAdmin(req: Request, res: Response) {
+    async createSaasAdmin(req: AuthenticatedRequest, res: Response) {
         try {
-            await CreateSaasAdminSchema.validate(req.body);
+            const validatedData = await CreateSaasAdminSchema.validate(req.body);
 
-            const result = await getSaasAdminService().createSaasAdmin(req.body);
+            const result = await getSaasAdminService().createSaasAdmin(validatedData);
 
             return res.status(201).json(result);
         } catch (err: any) {
@@ -24,7 +25,7 @@ class SaasAdminController {
         }
     }
 
-    async getAllSaasAdmin(req: Request, res: Response) {
+    async getAllSaasAdmin(req: AuthenticatedRequest, res: Response) {
         try {
             const result = await getSaasAdminService().getAllSaasAdmin();
 
@@ -35,7 +36,7 @@ class SaasAdminController {
         }
     }
 
-    async getSaasAdminById(req: Request, res: Response) {
+    async getSaasAdminById(req: AuthenticatedRequest, res: Response) {
         try {
             const {id} = req.params;
 
@@ -51,7 +52,7 @@ class SaasAdminController {
         }
     }
 
-    async updateSaasAdmin(req: Request, res: Response) {
+    async updateSaasAdmin(req: AuthenticatedRequest, res: Response) {
     try {
         const { id } = req.params;
 
@@ -59,10 +60,18 @@ class SaasAdminController {
             return res.status(400).json({ error: 'ID é obrigatório' });
         }
 
-        // validação Yup
-        await UpdateSaasAdminSchema.validate(req.body, { strict: true });
+        // IDOR Protection: Prevent role escalation if somehow bypassed
+        if (req.body.role && req.user?.role !== 'SUPER_ADMIN') {
+            console.warn(`[SECURITY] Privilege escalation attempt by user ${req.user?.id}`);
+            return res.status(403).json({
+                error: 'Apenas SUPER_ADMIN pode alterar roles'
+            });
+        }
 
-        const result = await getSaasAdminService().updateSaasAdmin(id, req.body);
+        // validação Yup
+        const validatedData = await UpdateSaasAdminSchema.validate(req.body, { strict: true });
+
+        const result = await getSaasAdminService().updateSaasAdmin(id, validatedData);
 
         return res.status(200).json(result);
     } catch (err: any) {
@@ -76,13 +85,21 @@ class SaasAdminController {
     }
 } 
 
-    async archiveSaasAdmin(req: Request, res: Response) {
+    async archiveSaasAdmin(req: AuthenticatedRequest, res: Response) {
 
         try {
             const { id } = req.params;
 
             if(!id) {
                 return res.status(400).json({ error: 'ID é obrigatório' });
+            }
+
+            // IDOR Protection: Prevent self-archival
+            if (req.user?.id === id) {
+                console.warn(`[SECURITY] Self-archival attempt by user ${req.user.id}`);
+                return res.status(403).json({
+                    error: 'Você não pode arquivar sua própria conta'
+                });
             }
 
             const result = await getSaasAdminService().archiveSaasAdmin(id);
