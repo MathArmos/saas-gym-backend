@@ -11,6 +11,7 @@ const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{12,}$/;
 export const CreateSaasAdminSchema = object({
     email: string()
         .email()
+        .trim()
         .lowercase() // Normalize email to lowercase
         .required(),
     password: string()
@@ -31,6 +32,7 @@ export const CreateSaasAdminSchema = object({
 export const UpdateSaasAdminSchema = object({
     email: string()
         .email()
+        .trim()
         .lowercase() // Normalize email to lowercase
         .optional(),
     password: string()

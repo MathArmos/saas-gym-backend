@@ -38,7 +38,7 @@ class SaasAdminController {
 
     async getSaasAdminById(req: AuthenticatedRequest, res: Response) {
         try {
-            const {id} = req.params;
+            const { id } = req.params;
 
             if (!id) {
                 return res.status(400).json({ error: 'ID é obrigatório' });
@@ -60,15 +60,7 @@ class SaasAdminController {
             return res.status(400).json({ error: 'ID é obrigatório' });
         }
 
-        // IDOR Protection: Prevent role escalation if somehow bypassed
-        if (req.body.role && req.user?.role !== 'SUPER_ADMIN') {
-            console.warn(`[SECURITY] Privilege escalation attempt by user ${req.user?.id}`);
-            return res.status(403).json({
-                error: 'Apenas SUPER_ADMIN pode alterar roles'
-            });
-        }
-
-        // validação Yup
+        // Validação Yup
         const validatedData = await UpdateSaasAdminSchema.validate(req.body, { strict: true });
 
         const result = await getSaasAdminService().updateSaasAdmin(id, validatedData);

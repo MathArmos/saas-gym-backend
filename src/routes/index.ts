@@ -16,11 +16,7 @@ import TenantGoalController from "../modules/tenant/controllers/TenantGoalContro
 import DashboardController from "../modules/tenant/controllers/DashboardController";
 import WellhubController from "../modules/tenant/controllers/WellhubController";
 import { authMiddleware, roleMiddleware } from "../middlewares";
-import {
-    adminCreationLimiter,
-    adminReadLimiter,
-    adminMutationLimiter
-} from "../middlewares/rateLimiter";
+import { rateLimiter } from "../middlewares/rateLimiter";
 
 const routes = Router();
 
@@ -55,35 +51,35 @@ routes.patch('/api/saas/tenants/:id/archive', tenantController.archiveTenant);
 
 // ==== SaasAdmin Routes (SUPER_ADMIN only)
 routes.post('/api/saas/admin',
-    adminCreationLimiter,
+    rateLimiter,
     authMiddleware,
     roleMiddleware(['SUPER_ADMIN']),
     saasAdminController.createSaasAdmin
 );
 
 routes.get('/api/saas/admin',
-    adminReadLimiter,
+    rateLimiter,
     authMiddleware,
     roleMiddleware(['SUPER_ADMIN', 'SUPPORT']),
     saasAdminController.getAllSaasAdmin
 );
 
 routes.get('/api/saas/admin/:id',
-    adminReadLimiter,
+    rateLimiter,
     authMiddleware,
     roleMiddleware(['SUPER_ADMIN', 'SUPPORT']),
     saasAdminController.getSaasAdminById
 );
 
 routes.put('/api/saas/admin/:id',
-    adminMutationLimiter,
+    rateLimiter,
     authMiddleware,
     roleMiddleware(['SUPER_ADMIN']),
     saasAdminController.updateSaasAdmin
 );
 
 routes.patch('/api/saas/admin/:id/archive',
-    adminMutationLimiter,
+    rateLimiter,
     authMiddleware,
     roleMiddleware(['SUPER_ADMIN']),
     saasAdminController.archiveSaasAdmin
