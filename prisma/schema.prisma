@@ -40,36 +40,38 @@ enum TenantStatus {
 }
 
 model Tenant {
-  id              String       @id @default(uuid())
-  cnpj            String       @unique
-  name            String
-  email           String       @unique
-  phone           String
-  slug            String       @unique
+  id                String       @id @default(uuid())
+  cnpj              String       @unique
+  name              String
+  email             String       @unique
+  phone             String
+  slug              String       @unique
   gatewayApiKey     String?
   gatewayCustomerId String?
-  postalCode      String?
-  address         String?
-  addressNumber   String?
-  province        String?
-  city            String?
-  status          TenantStatus @default(ACTIVE)
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
+  postalCode        String?
+  address           String?
+  addressNumber     String?
+  province          String?
+  city              String?
+  status            TenantStatus @default(ACTIVE)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
 
-  subscriptions Subscription[]
-  admins        Admin[]
-  users         User[]
-  modalities    Modality[]
-  plans         Plan[]
-  members       Member[]
-  payments      Payment[]
-  webhookLogs   WebhookLog[]
-  gatewayConfig TenantGatewayConfig?
-  goals              TenantGoal[]
-  wellhubConfig      WellhubGymConfig?
-  wellhubUsers       WellhubUser[]
-  wellhubCheckins    WellhubCheckin[]
+  subscriptions        Subscription[]
+  admins               Admin[]
+  users                User[]
+  modalities           Modality[]
+  plans                Plan[]
+  members              Member[]
+  payments             Payment[]
+  webhookLogs          WebhookLog[]
+  gatewayConfig        TenantGatewayConfig?
+  goals                TenantGoal[]
+  wellhubConfig        WellhubGymConfig?
+  wellhubUsers         WellhubUser[]
+  wellhubCheckins      WellhubCheckin[]
+  accessControlDevices AccessControlDevice[]
+  accessLogs           AccessLog[]
 
   @@map("tenants")
 }
@@ -79,22 +81,22 @@ model Tenant {
 // ============================================================================
 
 model TenantGatewayConfig {
-  id              String            @id @default(uuid())
-  tenantId        String            @unique
-  provider        GatewayProvider   @default(ASAAS)
-  apiKey          String            // Criptografado na aplicação
+  id              String             @id @default(uuid())
+  tenantId        String             @unique
+  provider        GatewayProvider    @default(ASAAS)
+  apiKey          String // Criptografado na aplicação
   environment     GatewayEnvironment @default(SANDBOX)
   webhookSecret   String?
-  accountName     String?           // Nome da conta no gateway (retornado na validação)
-  accountEmail    String?           // Email da conta no gateway
-  accountId       String?           // ID da conta no gateway
-  isActive        Boolean           @default(true)
-  connectedAt     DateTime          @default(now())
+  accountName     String? // Nome da conta no gateway (retornado na validação)
+  accountEmail    String? // Email da conta no gateway
+  accountId       String? // ID da conta no gateway
+  isActive        Boolean            @default(true)
+  connectedAt     DateTime           @default(now())
   lastValidatedAt DateTime?
-  createdAt       DateTime          @default(now())
-  updatedAt       DateTime          @updatedAt
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
 
-  tenant          Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@map("tenant_gateway_configs")
 }
@@ -112,16 +114,16 @@ enum GatewayEnvironment {
 }
 
 model SaasPlan {
-  id             String        @id @default(uuid())
-  name           String
-  interval       SaasInterval
-  priceCents     Int
-  paymentMethods PaymentMethod[]
-  features       Json?
+  id               String          @id @default(uuid())
+  name             String
+  interval         SaasInterval
+  priceCents       Int
+  paymentMethods   PaymentMethod[]
+  features         Json?
   gatewayProductId String?
-  isActive       Boolean       @default(true)
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  isActive         Boolean         @default(true)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
 
   subscriptions Subscription[]
 
@@ -145,17 +147,17 @@ enum SaasPaymentMethod {
 }
 
 model Subscription {
-  id                  String             @id @default(uuid())
-  tenantId            String
-  planId              String
-  status              SubscriptionStatus @default(PENDING)
-  startDate           DateTime           @default(now())
+  id                    String             @id @default(uuid())
+  tenantId              String
+  planId                String
+  status                SubscriptionStatus @default(PENDING)
+  startDate             DateTime           @default(now())
   endDate               DateTime?
   gatewaySubscriptionId String?
   createdAt             DateTime           @default(now())
-  updatedAt           DateTime           @updatedAt
+  updatedAt             DateTime           @updatedAt
 
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   plan   SaasPlan @relation(fields: [planId], references: [id])
 
   @@unique([tenantId, planId])
@@ -208,9 +210,9 @@ model User {
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
 
-  tenant            Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  createdMembers    Member[]  @relation("CreatedByUser")
-  paymentsMarkedBy  Payment[] @relation("MarkedAsPaidByUser")
+  tenant           Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdMembers   Member[]  @relation("CreatedByUser")
+  paymentsMarkedBy Payment[] @relation("MarkedAsPaidByUser")
 
   @@unique([tenantId, email])
   @@unique([tenantId, cpf])
@@ -271,36 +273,39 @@ enum PlanInterval {
 }
 
 model Member {
-  id                  String        @id @default(uuid())
-  tenantId            String
-  serialCatraca       String?
-  name                String
-  cpf                 String
-  birthDate           String
-  gender              Gender?
-  address             String?
-  addressNumber       String?
-  addressComplement   String?
-  postalCode          String?
-  phone               String
-  mobilePhone         String?
-  email               String
-  planId              String
-  enrollmentDate      DateTime      @default(now())
-  membershipStartsAt  DateTime?
-  membershipExpiresAt DateTime?
-  status              MemberStatus  @default(PENDING)
-  paymentMethod       PaymentMethod
+  id                    String        @id @default(uuid())
+  tenantId              String
+  serialCatraca         String?
+  biometriaCadastrada   Boolean       @default(false)
+  biometriaCadastradaEm DateTime?
+  name                  String
+  cpf                   String
+  birthDate             String
+  gender                Gender?
+  address               String?
+  addressNumber         String?
+  addressComplement     String?
+  postalCode            String?
+  phone                 String
+  mobilePhone           String?
+  email                 String
+  planId                String
+  enrollmentDate        DateTime      @default(now())
+  membershipStartsAt    DateTime?
+  membershipExpiresAt   DateTime?
+  status                MemberStatus  @default(PENDING)
+  paymentMethod         PaymentMethod
   gatewayCustomerId     String?
   gatewaySubscriptionId String?
   createdByUserId       String?
-  createdAt           DateTime      @default(now())
-  updatedAt           DateTime      @updatedAt
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
 
-  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  plan      Plan     @relation(fields: [planId], references: [id])
-  createdBy User?    @relation("CreatedByUser", fields: [createdByUserId], references: [id])
-  payments  Payment[]
+  tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  plan       Plan        @relation(fields: [planId], references: [id])
+  createdBy  User?       @relation("CreatedByUser", fields: [createdByUserId], references: [id])
+  payments   Payment[]
+  accessLogs AccessLog[]
 
   @@unique([tenantId, cpf])
   @@unique([tenantId, email])
@@ -333,24 +338,24 @@ enum PaymentMethod {
 }
 
 model Payment {
-  id              String        @id @default(uuid())
-  tenantId        String
-  memberId        String
-  amountCents     Int
-  dueDate         DateTime
-  paymentDate     DateTime?
-  description     String?
+  id                String        @id @default(uuid())
+  tenantId          String
+  memberId          String
+  amountCents       Int
+  dueDate           DateTime
+  paymentDate       DateTime?
+  description       String?
   gatewayPaymentId  String?
   gatewayInvoiceUrl String?
-  status          PaymentStatus @default(PENDING)
-  markedAsPaidBy  String?
-  markedAsPaidAt  DateTime?
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  status            PaymentStatus @default(PENDING)
+  markedAsPaidBy    String?
+  markedAsPaidAt    DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
 
-  tenant     Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  member     Member  @relation(fields: [memberId], references: [id])
-  markedByUser User? @relation("MarkedAsPaidByUser", fields: [markedAsPaidBy], references: [id])
+  tenant       Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  member       Member @relation(fields: [memberId], references: [id])
+  markedByUser User?  @relation("MarkedAsPaidByUser", fields: [markedAsPaidBy], references: [id])
 
   @@unique([tenantId, gatewayPaymentId])
   @@index([tenantId, memberId, dueDate])
@@ -391,9 +396,9 @@ model TenantGoal {
   id           String   @id @default(uuid())
   tenantId     String
   year         Int
-  month        Int      // 1-12
-  revenueCents Int      // Meta de receita em centavos
-  membersCount Int?     // Meta de membros (opcional)
+  month        Int // 1-12
+  revenueCents Int // Meta de receita em centavos
+  membersCount Int? // Meta de membros (opcional)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -415,14 +420,14 @@ enum WellhubCheckinStatus {
 }
 
 model WellhubGymConfig {
-  id              String   @id @default(uuid())
-  tenantId        String   @unique
-  wellhubGymId    Int      @unique
-  webhookSecret   String?
-  authToken       String?
-  isActive        Boolean  @default(true)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id            String   @id @default(uuid())
+  tenantId      String   @unique
+  wellhubGymId  Int      @unique
+  webhookSecret String?
+  authToken     String?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
@@ -430,16 +435,16 @@ model WellhubGymConfig {
 }
 
 model WellhubUser {
-  id           String   @id @default(uuid())
-  tenantId     String
-  wellhubId    String
-  firstName    String
-  lastName     String
-  email        String?
-  phone        String?
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id        String   @id @default(uuid())
+  tenantId  String
+  wellhubId String
+  firstName String
+  lastName  String
+  email     String?
+  phone     String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   tenant   Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   checkins WellhubCheckin[]
@@ -469,4 +474,66 @@ model WellhubCheckin {
   @@index([tenantId, status])
   @@index([tenantId, createdAt])
   @@map("wellhub_checkins")
+}
+
+// ============================================================================
+// ACCESS CONTROL - Sistema de controle de acesso (catracas, biometria, etc.)
+// ============================================================================
+
+enum AccessControlDeviceStatus {
+  CONNECTED
+  DISCONNECTED
+  ERROR
+}
+
+model AccessControlDevice {
+  id            String                    @id @default(uuid())
+  tenantId      String
+  deviceId      String                    @unique
+  name          String
+  ip            String
+  port          Int
+  deviceNumber  Int
+  password      String
+  deviceType    String                    @default("catraca-tupa") // catraca-tupa, henry, etc.
+  status        AccessControlDeviceStatus @default(DISCONNECTED)
+  lastHeartbeat DateTime?
+  createdAt     DateTime                  @default(now())
+  updatedAt     DateTime                  @updatedAt
+
+  tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  accessLogs AccessLog[]
+
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@map("access_control_devices")
+}
+
+enum AccessDirection {
+  ENTRY
+  EXIT
+}
+
+model AccessLog {
+  id               String          @id @default(uuid())
+  tenantId         String
+  memberId         String
+  deviceId         String
+  serialNumber     String // serialCatraca or other identifier
+  timestamp        DateTime        @default(now())
+  direction        AccessDirection
+  accessGranted    Boolean
+  biometryVerified Boolean         @default(false)
+  peripheral       String? // card, biometry, facial, qrcode
+  reason           String? // Denial reason if accessGranted = false
+  createdAt        DateTime        @default(now())
+
+  tenant Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  member Member              @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  device AccessControlDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, memberId])
+  @@index([tenantId, deviceId, timestamp])
+  @@index([tenantId, timestamp])
+  @@map("access_logs")
 }

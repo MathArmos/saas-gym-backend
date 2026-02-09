@@ -1,5 +1,6 @@
 import request from 'supertest';
 import app from '../../../app.js';
+import jwt from 'jsonwebtoken';
 
 // Tenant Factory imports
 import {
@@ -145,6 +146,17 @@ describe('SaasSubscription Integration Tests', () => {
     const TENANTS_URL = '/api/saas/tenants';
     const PLANS_URL = '/api/saas/plans';
 
+    // Generate SUPER_ADMIN token for authenticated requests
+    const generateToken = (role: string = 'SUPER_ADMIN') => {
+        return jwt.sign(
+            { id: 'test-admin-id', email: 'admin@test.com', role },
+            process.env.JWT_SECRET || 'test-secret',
+            { expiresIn: '1h' }
+        );
+    };
+
+    const superAdminToken = generateToken('SUPER_ADMIN');
+
     // Shared instances for all tests
     let tenantRepository: InMemoryTenantRepository;
     let subscriptionRepository: InMemorySaasSubscriptionRepository;
@@ -194,6 +206,7 @@ describe('SaasSubscription Integration Tests', () => {
         // Create prerequisite entities: Tenant and Plan
         const tenantResponse = await request(app)
             .post(TENANTS_URL)
+            .set('Authorization', `Bearer ${superAdminToken}`)
             .send(validTenant);
 
         if (tenantResponse.status !== 201) {
@@ -203,6 +216,7 @@ describe('SaasSubscription Integration Tests', () => {
 
         const planResponse = await request(app)
             .post(PLANS_URL)
+            .set('Authorization', `Bearer ${superAdminToken}`)
             .send(validPlan);
 
         if (planResponse.status !== 201) {
@@ -222,6 +236,7 @@ describe('SaasSubscription Integration Tests', () => {
         it('should create a new subscription with valid data', async () => {
             const response = await request(app)
                 .post(SUBSCRIPTIONS_URL)
+                .set('Authorization', `Bearer ${superAdminToken}`)
                 .send({
                     tenantId: createdTenantId,
                     planId: createdPlanId,
@@ -242,6 +257,7 @@ describe('SaasSubscription Integration Tests', () => {
         it('should return 409 when creating duplicate subscription for same tenant and plan', async () => {
             const response = await request(app)
                 .post(SUBSCRIPTIONS_URL)
+                .set('Authorization', `Bearer ${superAdminToken}`)
                 .send({
                     tenantId: createdTenantId,
                     planId: createdPlanId,
@@ -257,6 +273,7 @@ describe('SaasSubscription Integration Tests', () => {
             const nonExistentTenantId = '00000000-0000-0000-0000-000000000000';
             const response = await request(app)
                 .post(SUBSCRIPTIONS_URL)
+                .set('Authorization', `Bearer ${superAdminToken}`)
                 .send({
                     tenantId: nonExistentTenantId,
                     planId: createdPlanId,
@@ -272,6 +289,7 @@ describe('SaasSubscription Integration Tests', () => {
             // Create a dedicated tenant for this test
             const dedicatedTenantResponse = await request(app)
                 .post(TENANTS_URL)
+                .set('Authorization', `Bearer ${superAdminToken}`)
                 .send({
                     cnpj: '11122233344455',
                     name: 'Academia Plan Test',
@@ -283,6 +301,7 @@ describe('SaasSubscription Integration Tests', () => {
             const nonExistentPlanId = '00000000-0000-0000-0000-000000000000';
             const response = await request(app)
                 .post(SUBSCRIPTIONS_URL)
+                .set('Authorization', `Bearer ${superAdminToken}`)
                 .send({
                     tenantId: dedicatedTenantResponse.body.id,
                     planId: nonExistentPlanId,
@@ -297,6 +316,7 @@ describe('SaasSubscription Integration Tests', () => {
         it('should return 400 when required fields are missing', async () => {
             const response = await request(app)
                 .post(SUBSCRIPTIONS_URL)
+                .set('Authorization', `Bearer ${superAdminToken}`)
                 .send({ tenantId: createdTenantId });
 
             expect(response.status).toBe(400);
@@ -306,6 +326,7 @@ describe('SaasSubscription Integration Tests', () => {
         it('should return 400 when billingType is invalid', async () => {
             const response = await request(app)
                 .post(SUBSCRIPTIONS_URL)
+                .set('Authorization', `Bearer ${superAdminToken}`)
                 .send({
                     tenantId: createdTenantId,
                     planId: createdPlanId,
@@ -319,6 +340,7 @@ describe('SaasSubscription Integration Tests', () => {
         it('should return 400 when tenantId has invalid UUID format', async () => {
             const response = await request(app)
                 .post(SUBSCRIPTIONS_URL)
+                .set('Authorization', `Bearer ${superAdminToken}`)
                 .send({
                     tenantId: 'invalid-uuid',
                     planId: createdPlanId,
@@ -333,7 +355,8 @@ describe('SaasSubscription Integration Tests', () => {
     describe('GET /api/saas/subscriptions', () => {
         it('should return list of subscriptions', async () => {
             const response = await request(app)
-                .get(SUBSCRIPTIONS_URL);
+                .get(SUBSCRIPTIONS_URL)
+                .set('Authorization', `Bearer ${superAdminToken}`);
 
             expect(response.status).toBe(200);
             expect(Array.isArray(response.body)).toBe(true);
@@ -348,7 +371,8 @@ describe('SaasSubscription Integration Tests', () => {
     describe('GET /api/saas/subscriptions/:id', () => {
         it('should return subscription by ID', async () => {
             const response = await request(app)
-                .get(`${SUBSCRIPTIONS_URL}/${createdSubscriptionId}`);
+                .get(`${SUBSCRIPTIONS_URL}/${createdSubscriptionId}`)
+                .set('Authorization', `Bearer ${superAdminToken}`);
 
             expect(response.status).toBe(200);
             expect(response.body.id).toBe(createdSubscriptionId);
@@ -360,7 +384,8 @@ describe('SaasSubscription Integration Tests', () => {
         it('should return 404 when subscription not found', async () => {
             const nonExistentId = '00000000-0000-0000-0000-000000000000';
             const response = await request(app)
-                .get(`${SUBSCRIPTIONS_URL}/${nonExistentId}`);
+                .get(`${SUBSCRIPTIONS_URL}/${nonExistentId}`)
+                .set('Authorization', `Bearer ${superAdminToken}`);
 
             expect(response.status).toBe(404);
             expect(response.body).toHaveProperty('error');
@@ -371,6 +396,7 @@ describe('SaasSubscription Integration Tests', () => {
         it('should sync subscription status with gateway', async () => {
             const response = await request(app)
                 .put(`${SUBSCRIPTIONS_URL}/${createdSubscriptionId}`)
+                .set('Authorization', `Bearer ${superAdminToken}`)
                 .send({});
 
             expect(response.status).toBe(200);
@@ -381,6 +407,7 @@ describe('SaasSubscription Integration Tests', () => {
             const nonExistentId = '00000000-0000-0000-0000-000000000000';
             const response = await request(app)
                 .put(`${SUBSCRIPTIONS_URL}/${nonExistentId}`)
+                .set('Authorization', `Bearer ${superAdminToken}`)
                 .send({});
 
             expect(response.status).toBe(404);
@@ -390,6 +417,7 @@ describe('SaasSubscription Integration Tests', () => {
         it('should return 400 when updating with invalid status', async () => {
             const response = await request(app)
                 .put(`${SUBSCRIPTIONS_URL}/${createdSubscriptionId}`)
+                .set('Authorization', `Bearer ${superAdminToken}`)
                 .send({ status: 'INVALID_STATUS' });
 
             expect(response.status).toBe(400);
@@ -399,6 +427,7 @@ describe('SaasSubscription Integration Tests', () => {
         it('should return 400 when updating with unknown fields', async () => {
             const response = await request(app)
                 .put(`${SUBSCRIPTIONS_URL}/${createdSubscriptionId}`)
+                .set('Authorization', `Bearer ${superAdminToken}`)
                 .send({ unknownField: 'value' });
 
             expect(response.status).toBe(400);
@@ -413,6 +442,7 @@ describe('SaasSubscription Integration Tests', () => {
             // Create dedicated tenant for cancel tests
             const dedicatedTenantResponse = await request(app)
                 .post(TENANTS_URL)
+                .set('Authorization', `Bearer ${superAdminToken}`)
                 .send({
                     cnpj: '55566677788899',
                     name: 'Academia Cancel Test',
@@ -424,6 +454,7 @@ describe('SaasSubscription Integration Tests', () => {
             // Create subscription specifically for cancellation
             const subscriptionResponse = await request(app)
                 .post(SUBSCRIPTIONS_URL)
+                .set('Authorization', `Bearer ${superAdminToken}`)
                 .send({
                     tenantId: dedicatedTenantResponse.body.id,
                     planId: createdPlanId,
@@ -435,7 +466,8 @@ describe('SaasSubscription Integration Tests', () => {
 
         it('should cancel subscription successfully', async () => {
             const response = await request(app)
-                .delete(`${SUBSCRIPTIONS_URL}/${subscriptionToCancel}`);
+                .delete(`${SUBSCRIPTIONS_URL}/${subscriptionToCancel}`)
+                .set('Authorization', `Bearer ${superAdminToken}`);
 
             expect(response.status).toBe(200);
             expect(response.body.status).toBe('CANCELLED');
@@ -444,7 +476,8 @@ describe('SaasSubscription Integration Tests', () => {
 
         it('should return 409 when cancelling already cancelled subscription', async () => {
             const response = await request(app)
-                .delete(`${SUBSCRIPTIONS_URL}/${subscriptionToCancel}`);
+                .delete(`${SUBSCRIPTIONS_URL}/${subscriptionToCancel}`)
+                .set('Authorization', `Bearer ${superAdminToken}`);
 
             expect(response.status).toBe(409);
             expect(response.body).toHaveProperty('error');
@@ -454,7 +487,8 @@ describe('SaasSubscription Integration Tests', () => {
         it('should return 404 when cancelling non-existent subscription', async () => {
             const nonExistentId = '00000000-0000-0000-0000-000000000000';
             const response = await request(app)
-                .delete(`${SUBSCRIPTIONS_URL}/${nonExistentId}`);
+                .delete(`${SUBSCRIPTIONS_URL}/${nonExistentId}`)
+                .set('Authorization', `Bearer ${superAdminToken}`);
 
             expect(response.status).toBe(404);
             expect(response.body).toHaveProperty('error');
@@ -466,6 +500,7 @@ describe('SaasSubscription Integration Tests', () => {
             // Create and archive a plan
             const planResponse = await request(app)
                 .post(PLANS_URL)
+                .set('Authorization', `Bearer ${superAdminToken}`)
                 .send({
                     name: 'Plano to Archive',
                     interval: 'QUARTERLY',
@@ -476,11 +511,13 @@ describe('SaasSubscription Integration Tests', () => {
             const archivedPlanId = planResponse.body.id;
 
             await request(app)
-                .patch(`${PLANS_URL}/${archivedPlanId}/archive`);
+                .patch(`${PLANS_URL}/${archivedPlanId}/archive`)
+                .set('Authorization', `Bearer ${superAdminToken}`);
 
             // Create a dedicated tenant for this test
             const dedicatedTenantResponse = await request(app)
                 .post(TENANTS_URL)
+                .set('Authorization', `Bearer ${superAdminToken}`)
                 .send({
                     cnpj: '66677788899900',
                     name: 'Academia Archived Plan Test',
@@ -492,6 +529,7 @@ describe('SaasSubscription Integration Tests', () => {
             // Attempt to create subscription with archived plan
             const response = await request(app)
                 .post(SUBSCRIPTIONS_URL)
+                .set('Authorization', `Bearer ${superAdminToken}`)
                 .send({
                     tenantId: dedicatedTenantResponse.body.id,
                     planId: archivedPlanId,

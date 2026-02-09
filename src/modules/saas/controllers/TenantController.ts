@@ -1,4 +1,5 @@
-import { Request, Response } from "express";
+import { Response } from "express";
+import { AuthenticatedRequest } from "../../../middlewares/roleMiddleware";
 
 import { CreateTenantSchema, UpdateTenantSchema } from "./schemas/TenantSchema";
 
@@ -7,11 +8,17 @@ import { ErrorHandler } from "../../../shared/errors";
 
 class TenantController {
 
-    createTenant = async (req: Request, res: Response) => {
+    createTenant = async (req: AuthenticatedRequest, res: Response) => {
         try {
-            await CreateTenantSchema.validate(req.body);
+            const userId = req.user?.id;
 
-            const result = await getTenantService().createTenant(req.body);
+            // Validate and transform the data (lowercase email/slug, trim, etc.)
+            const validatedData = await CreateTenantSchema.validate(req.body);
+
+            const result = await getTenantService().createTenant(validatedData);
+
+            // Security logging
+            console.log(`[SECURITY] Tenant created: ${result.id} by user ${userId}`);
 
             return res.status(201).json(result);
         } catch (err: any) {
@@ -25,7 +32,7 @@ class TenantController {
         }
     }
 
-    getAllTenants = async (req: Request, res: Response) => {
+    getAllTenants = async (req: AuthenticatedRequest, res: Response) => {
         try {
             const result = await getTenantService().getAllTenants();
 
@@ -35,7 +42,7 @@ class TenantController {
         }
     }
 
-    getTenantById = async (req: Request, res: Response) => {
+    getTenantById = async (req: AuthenticatedRequest, res: Response) => {
         try {
             const { id } = req.params;
 
@@ -51,17 +58,28 @@ class TenantController {
         }
     }
 
-    updateTenant = async (req: Request, res: Response) => {
+    updateTenant = async (req: AuthenticatedRequest, res: Response) => {
         try {
             const { id } = req.params;
+            const userId = req.user?.id;
 
             if (!id) {
                 return res.status(400).json({ error: 'ID é obrigatório' });
             }
 
-            await UpdateTenantSchema.validate(req.body, { strict: true });
+            // Validate and transform the data (lowercase email/slug, trim, etc.)
+            const validatedData = await UpdateTenantSchema.validate(req.body, { strict: true });
 
-            const result = await getTenantService().updateTenant(id, req.body);
+            // Security logging
+            console.log(`[SECURITY] Tenant ${id} being updated by user ${userId}`);
+            if (validatedData.gatewayApiKey !== undefined) {
+                console.warn(`[SECURITY] Sensitive field 'gatewayApiKey' modified for tenant ${id} by user ${userId}`);
+            }
+            if (validatedData.status !== undefined) {
+                console.warn(`[SECURITY] Tenant status changed for ${id} by user ${userId} to ${validatedData.status}`);
+            }
+
+            const result = await getTenantService().updateTenant(id, validatedData);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -75,13 +93,17 @@ class TenantController {
         }
     }
 
-    archiveTenant = async (req: Request, res: Response) => {
+    archiveTenant = async (req: AuthenticatedRequest, res: Response) => {
         try {
             const { id } = req.params;
+            const userId = req.user?.id;
 
             if (!id) {
                 return res.status(400).json({ error: 'ID é obrigatório' });
             }
+
+            // Security logging
+            console.warn(`[SECURITY] Tenant ${id} being archived by user ${userId}`);
 
             const result = await getTenantService().archiveTenant(id);
 

@@ -20,7 +20,13 @@ class ErrorHandler {
         }
 
         // Handle unexpected errors
-        console.error('Unexpected error:', error);
+        // In production, don't expose stack traces (security best practice)
+        if (process.env.NODE_ENV === 'production') {
+            console.error('Unexpected error:', error.message);
+        } else {
+            console.error('Unexpected error:', error);
+        }
+
         return res.status(500).json({
             error: 'Erro interno do servidor'
         });

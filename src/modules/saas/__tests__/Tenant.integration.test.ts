@@ -1,5 +1,6 @@
 import request from 'supertest';
 import app from '../../../app.js';
+import jwt from 'jsonwebtoken';
 import {
     setCustomerGateway,
     resetTenantFactory,
@@ -68,6 +69,16 @@ describe('Tenant Integration Tests', () => {
     const BASE_URL = '/api/saas/tenants';
     let createdTenantId: string;
     let mockGateway: MockCustomerGateway;
+    let superAdminToken: string;
+
+    // Helper function to generate JWT tokens
+    const generateToken = (role: string) => {
+        return jwt.sign(
+            { id: 'test-user-id', email: 'test@test.com', role },
+            process.env.JWT_SECRET || 'test-secret',
+            { expiresIn: '1h' }
+        );
+    };
 
     const validTenant = {
         cnpj: '12345678901234',
@@ -81,6 +92,8 @@ describe('Tenant Integration Tests', () => {
         useInMemoryRepository();
         mockGateway = new MockCustomerGateway();
         setCustomerGateway(mockGateway);
+        // Generate SUPER_ADMIN token for tests
+        superAdminToken = generateToken('SUPER_ADMIN');
     });
 
     beforeEach(() => {
@@ -95,6 +108,7 @@ describe('Tenant Integration Tests', () => {
         it('should create a new tenant with valid data and generate gatewayCustomerId', async () => {
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${superAdminToken}`)
                 .send(validTenant);
 
             expect(response.status).toBe(201);
@@ -116,6 +130,7 @@ describe('Tenant Integration Tests', () => {
         it('should return 409 when creating tenant with duplicate CNPJ', async () => {
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${superAdminToken}`)
                 .send({
                     ...validTenant,
                     email: 'outro@email.com',
@@ -130,6 +145,7 @@ describe('Tenant Integration Tests', () => {
         it('should return 409 when creating tenant with duplicate email', async () => {
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${superAdminToken}`)
                 .send({
                     ...validTenant,
                     cnpj: '98765432109876',
@@ -144,6 +160,7 @@ describe('Tenant Integration Tests', () => {
         it('should return 409 when creating tenant with duplicate slug', async () => {
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${superAdminToken}`)
                 .send({
                     ...validTenant,
                     cnpj: '11111111111111',
@@ -158,6 +175,7 @@ describe('Tenant Integration Tests', () => {
         it('should return 400 when required fields are missing', async () => {
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${superAdminToken}`)
                 .send({ name: 'Apenas Nome' });
 
             expect(response.status).toBe(400);
@@ -167,6 +185,7 @@ describe('Tenant Integration Tests', () => {
         it('should return 400 when CNPJ has invalid length', async () => {
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${superAdminToken}`)
                 .send({
                     ...validTenant,
                     cnpj: '123',
@@ -181,6 +200,7 @@ describe('Tenant Integration Tests', () => {
         it('should return 400 when email is invalid', async () => {
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${superAdminToken}`)
                 .send({
                     ...validTenant,
                     cnpj: '22222222222222',
@@ -196,7 +216,8 @@ describe('Tenant Integration Tests', () => {
     describe('GET /api/saas/tenants', () => {
         it('should return list of active tenants', async () => {
             const response = await request(app)
-                .get(BASE_URL);
+                .get(BASE_URL)
+                .set('Authorization', `Bearer ${superAdminToken}`);
 
             expect(response.status).toBe(200);
             expect(Array.isArray(response.body)).toBe(true);
@@ -210,7 +231,8 @@ describe('Tenant Integration Tests', () => {
     describe('GET /api/saas/tenants/:id', () => {
         it('should return tenant by ID', async () => {
             const response = await request(app)
-                .get(`${BASE_URL}/${createdTenantId}`);
+                .get(`${BASE_URL}/${createdTenantId}`)
+                .set('Authorization', `Bearer ${superAdminToken}`);
 
             expect(response.status).toBe(200);
             expect(response.body.id).toBe(createdTenantId);
@@ -222,7 +244,8 @@ describe('Tenant Integration Tests', () => {
         it('should return 404 when tenant not found', async () => {
             const fakeId = '00000000-0000-0000-0000-000000000000';
             const response = await request(app)
-                .get(`${BASE_URL}/${fakeId}`);
+                .get(`${BASE_URL}/${fakeId}`)
+                .set('Authorization', `Bearer ${superAdminToken}`);
 
             expect(response.status).toBe(404);
             expect(response.body).toHaveProperty('error');
@@ -238,6 +261,7 @@ describe('Tenant Integration Tests', () => {
 
             const response = await request(app)
                 .put(`${BASE_URL}/${createdTenantId}`)
+                .set('Authorization', `Bearer ${superAdminToken}`)
                 .send(updateData);
 
             expect(response.status).toBe(200);
@@ -254,6 +278,7 @@ describe('Tenant Integration Tests', () => {
 
             const response = await request(app)
                 .put(`${BASE_URL}/${createdTenantId}`)
+                .set('Authorization', `Bearer ${superAdminToken}`)
                 .send(updateData);
 
             expect(response.status).toBe(200);
@@ -263,6 +288,7 @@ describe('Tenant Integration Tests', () => {
         it('should return 400 when updating with invalid status', async () => {
             const response = await request(app)
                 .put(`${BASE_URL}/${createdTenantId}`)
+                .set('Authorization', `Bearer ${superAdminToken}`)
                 .send({ status: 'INVALID_STATUS' });
 
             expect(response.status).toBe(400);
@@ -272,6 +298,7 @@ describe('Tenant Integration Tests', () => {
         it('should return 400 when updating with unknown fields', async () => {
             const response = await request(app)
                 .put(`${BASE_URL}/${createdTenantId}`)
+                .set('Authorization', `Bearer ${superAdminToken}`)
                 .send({ unknownField: 'value' });
 
             expect(response.status).toBe(400);
@@ -284,12 +311,14 @@ describe('Tenant Integration Tests', () => {
         beforeAll(async () => {
             await request(app)
                 .put(`${BASE_URL}/${createdTenantId}`)
+                .set('Authorization', `Bearer ${superAdminToken}`)
                 .send({ status: 'ACTIVE' });
         });
 
         it('should archive the tenant', async () => {
             const response = await request(app)
-                .patch(`${BASE_URL}/${createdTenantId}/archive`);
+                .patch(`${BASE_URL}/${createdTenantId}/archive`)
+                .set('Authorization', `Bearer ${superAdminToken}`);
 
             expect(response.status).toBe(200);
             expect(response.body.status).toBe('SUSPENDED');
@@ -297,7 +326,8 @@ describe('Tenant Integration Tests', () => {
 
         it('should return 409 when archiving already archived tenant', async () => {
             const response = await request(app)
-                .patch(`${BASE_URL}/${createdTenantId}/archive`);
+                .patch(`${BASE_URL}/${createdTenantId}/archive`)
+                .set('Authorization', `Bearer ${superAdminToken}`);
 
             expect(response.status).toBe(409);
             expect(response.body).toHaveProperty('error');
@@ -307,7 +337,8 @@ describe('Tenant Integration Tests', () => {
     describe('GET /api/saas/tenants (after archive)', () => {
         it('should not return archived tenant in list', async () => {
             const response = await request(app)
-                .get(BASE_URL);
+                .get(BASE_URL)
+                .set('Authorization', `Bearer ${superAdminToken}`);
 
             expect(response.status).toBe(200);
 

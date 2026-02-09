@@ -1,4 +1,5 @@
-import { Request, Response } from "express";
+import { Response } from "express";
+import { AuthenticatedRequest } from "../../../middlewares/roleMiddleware";
 import { CreateSaasSubscriptionSchema, UpdateSaasSubscriptionSchema } from "./schemas/SaasSubscriptionSchema";
 import { getSaasSubscriptionService } from "../factories/SaasSubscriptionServiceFactory";
 
@@ -8,7 +9,7 @@ import { ErrorHandler } from "../../../shared/errors";
 
 class SaasSubscriptionController {
 
-    createSubscription = async (req: Request, res: Response) => {
+    createSubscription = async (req: AuthenticatedRequest, res: Response) => {
         try {
             await CreateSaasSubscriptionSchema.validate(req.body);
 
@@ -26,7 +27,7 @@ class SaasSubscriptionController {
         }
     }
 
-    getAllSubscriptions = async (req: Request, res: Response) => {
+    getAllSubscriptions = async (req: AuthenticatedRequest, res: Response) => {
         try {
             const result = await getSaasSubscriptionService().getAllSubscriptions();
 
@@ -36,7 +37,7 @@ class SaasSubscriptionController {
         }
     }
 
-    getSubscriptionById = async (req: Request, res: Response) => {
+    getSubscriptionById = async (req: AuthenticatedRequest, res: Response) => {
         try {
             const { id } = req.params;
 
@@ -52,7 +53,7 @@ class SaasSubscriptionController {
         }
     }
 
-    updateSubscription = async (req: Request, res: Response) => {
+    updateSubscription = async (req: AuthenticatedRequest, res: Response) => {
         try {
             const { id } = req.params;
 
@@ -76,7 +77,7 @@ class SaasSubscriptionController {
         }
     }
 
-    cancelSubscription = async (req: Request, res: Response) => {
+    cancelSubscription = async (req: AuthenticatedRequest, res: Response) => {
         try {
             const { id } = req.params;
 

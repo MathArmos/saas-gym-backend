@@ -54,6 +54,8 @@ class SaasSubscriptionService {
                 gatewaySubscriptionId: gatewaySubscription.id
             });
 
+            console.log(`[SECURITY] Subscription created: ${subscription.id} for tenant ${data.tenantId}`);
+
             return subscription;
         } catch (error: any) {
             if (error instanceof PaymentGatewayError) {
@@ -122,6 +124,7 @@ class SaasSubscriptionService {
         }
 
         if (Object.keys(updateData).length > 0) {
+            console.log(`[SECURITY] Subscription updated: ${id}, new status: ${updateData.status || 'unchanged'}`);
             return this._subscriptionRepository.update(id, updateData);
         }
 
@@ -144,10 +147,14 @@ class SaasSubscriptionService {
             throw error;
         }
 
-        return this._subscriptionRepository.update(id, {
+        const result = await this._subscriptionRepository.update(id, {
             status: SubscriptionStatus.CANCELLED,
             endDate: new Date()
         });
+
+        console.log(`[SECURITY] Subscription cancelled: ${id} for tenant ${subscription.tenantId}`);
+
+        return result;
     }
 }
 

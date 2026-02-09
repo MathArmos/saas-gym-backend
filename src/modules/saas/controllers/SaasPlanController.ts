@@ -1,15 +1,18 @@
-import { Request, Response } from "express";
+import { Response } from "express";
+import { AuthenticatedRequest } from "../../../middlewares/roleMiddleware";
 import { CreateSaasPlanData, UpdateSaasPlanData } from "./schemas/SaasPlanSchema";
 import { getSaasPlanService } from "../factories/SaasPlanServiceFactory";
 import { ErrorHandler } from "../../../shared/errors";
 
 class SaasPlanController {
 
-    createSaasPlan = async (req: Request, res: Response) => {
+    createSaasPlan = async (req: AuthenticatedRequest, res: Response) => {
         try {
             await CreateSaasPlanData.validate(req.body);
 
             const result = await getSaasPlanService().createSaasPlan(req.body);
+
+            console.log(`[SECURITY] SaasPlan created: ${result.id} by user ${req.user?.id} (${req.user?.email})`);
 
             return res.status(201).json(result);
         } catch (err: any) {
@@ -23,7 +26,7 @@ class SaasPlanController {
         }
     }
 
-    getAllSaasPlans = async (req: Request, res: Response) => {
+    getAllSaasPlans = async (req: AuthenticatedRequest, res: Response) => {
         try {
             const result = await getSaasPlanService().getAllSaasPlans();
 
@@ -33,7 +36,7 @@ class SaasPlanController {
         }
     }
 
-    getSaasPlanById = async (req: Request, res: Response) => {
+    getSaasPlanById = async (req: AuthenticatedRequest, res: Response) => {
         try {
             const { id } = req.params;
 
@@ -49,7 +52,7 @@ class SaasPlanController {
         }
     }
 
-    updateSaasPlan = async (req: Request, res: Response) => {
+    updateSaasPlan = async (req: AuthenticatedRequest, res: Response) => {
         try {
             const { id } = req.params;
 
@@ -60,6 +63,8 @@ class SaasPlanController {
             await UpdateSaasPlanData.validate(req.body, { strict: true });
 
             const result = await getSaasPlanService().updateSaasPlan(id, req.body);
+
+            console.log(`[SECURITY] SaasPlan updated: ${id} by user ${req.user?.id} (${req.user?.email})`);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -73,7 +78,7 @@ class SaasPlanController {
         }
     }
 
-    archiveSaasPlan = async (req: Request, res: Response) => {
+    archiveSaasPlan = async (req: AuthenticatedRequest, res: Response) => {
         try {
             const { id } = req.params;
 
@@ -82,6 +87,8 @@ class SaasPlanController {
             }
 
             const result = await getSaasPlanService().archiveSaasPlan(id);
+
+            console.log(`[SECURITY] SaasPlan archived: ${id} by user ${req.user?.id} (${req.user?.email})`);
 
             return res.status(200).json(result);
         } catch (err: any) {

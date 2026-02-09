@@ -15,6 +15,7 @@ import PaymentController from "../modules/tenant/controllers/PaymentController";
 import TenantGoalController from "../modules/tenant/controllers/TenantGoalController";
 import DashboardController from "../modules/tenant/controllers/DashboardController";
 import WellhubController from "../modules/tenant/controllers/WellhubController";
+import { AccessControlController } from "../modules/accessControl/controllers";
 import { authMiddleware, roleMiddleware } from "../middlewares";
 import { rateLimiter } from "../middlewares/rateLimiter";
 
@@ -40,14 +41,42 @@ const wellhubController = new WellhubController();
 // ==== Auth Routes (Public)
 routes.post('/api/auth/login', authController.login);
 routes.get('/api/auth/me', authMiddleware, authController.me);
-//==== Create Tenant
-routes.post('/api/saas/tenants', tenantController.createTenant);
 
-routes.get('/api/saas/tenants', tenantController.getAllTenants);
-routes.get('/api/saas/tenants/:id', tenantController.getTenantById);
+// ==== Tenant Routes (SUPER_ADMIN only for write, SUPER_ADMIN/SUPPORT for read)
+routes.post('/api/saas/tenants',
+    rateLimiter,
+    authMiddleware,
+    roleMiddleware(['SUPER_ADMIN']),
+    tenantController.createTenant
+);
 
-routes.put('/api/saas/tenants/:id', tenantController.updateTenant);
-routes.patch('/api/saas/tenants/:id/archive', tenantController.archiveTenant);
+routes.get('/api/saas/tenants',
+    rateLimiter,
+    authMiddleware,
+    roleMiddleware(['SUPER_ADMIN', 'SUPPORT']),
+    tenantController.getAllTenants
+);
+
+routes.get('/api/saas/tenants/:id',
+    rateLimiter,
+    authMiddleware,
+    roleMiddleware(['SUPER_ADMIN', 'SUPPORT']),
+    tenantController.getTenantById
+);
+
+routes.put('/api/saas/tenants/:id',
+    rateLimiter,
+    authMiddleware,
+    roleMiddleware(['SUPER_ADMIN']),
+    tenantController.updateTenant
+);
+
+routes.patch('/api/saas/tenants/:id/archive',
+    rateLimiter,
+    authMiddleware,
+    roleMiddleware(['SUPER_ADMIN']),
+    tenantController.archiveTenant
+);
 
 // ==== SaasAdmin Routes (SUPER_ADMIN only)
 routes.post('/api/saas/admin',
@@ -85,21 +114,77 @@ routes.patch('/api/saas/admin/:id/archive',
     saasAdminController.archiveSaasAdmin
 );
 
-// ==== SaasPlan
-routes.post('/api/saas/plans', saasPlanController.createSaasPlan);
+// ==== SaasPlan (SUPER_ADMIN only for write, SUPER_ADMIN/SUPPORT for read)
+routes.post('/api/saas/plans',
+    rateLimiter,
+    authMiddleware,
+    roleMiddleware(['SUPER_ADMIN']),
+    saasPlanController.createSaasPlan
+);
 
-routes.get('/api/saas/plans', saasPlanController.getAllSaasPlans);
-routes.get('/api/saas/plans/:id', saasPlanController.getSaasPlanById);
+routes.get('/api/saas/plans',
+    rateLimiter,
+    authMiddleware,
+    roleMiddleware(['SUPER_ADMIN', 'SUPPORT']),
+    saasPlanController.getAllSaasPlans
+);
 
-routes.put('/api/saas/plans/:id', saasPlanController.updateSaasPlan);
-routes.patch('/api/saas/plans/:id/archive', saasPlanController.archiveSaasPlan);
+routes.get('/api/saas/plans/:id',
+    rateLimiter,
+    authMiddleware,
+    roleMiddleware(['SUPER_ADMIN', 'SUPPORT']),
+    saasPlanController.getSaasPlanById
+);
+
+routes.put('/api/saas/plans/:id',
+    rateLimiter,
+    authMiddleware,
+    roleMiddleware(['SUPER_ADMIN']),
+    saasPlanController.updateSaasPlan
+);
+
+routes.patch('/api/saas/plans/:id/archive',
+    rateLimiter,
+    authMiddleware,
+    roleMiddleware(['SUPER_ADMIN']),
+    saasPlanController.archiveSaasPlan
+);
 
 // ==== Subscription
-routes.post('/api/saas/subscriptions', saasSubscriptionController.createSubscription);
-routes.get('/api/saas/subscriptions', saasSubscriptionController.getAllSubscriptions);
-routes.get('/api/saas/subscriptions/:id', saasSubscriptionController.getSubscriptionById);
-routes.put('/api/saas/subscriptions/:id', saasSubscriptionController.updateSubscription);
-routes.delete('/api/saas/subscriptions/:id', saasSubscriptionController.cancelSubscription);
+routes.post('/api/saas/subscriptions',
+    rateLimiter,
+    authMiddleware,
+    roleMiddleware(['SUPER_ADMIN']),
+    saasSubscriptionController.createSubscription
+);
+
+routes.get('/api/saas/subscriptions',
+    rateLimiter,
+    authMiddleware,
+    roleMiddleware(['SUPER_ADMIN', 'SUPPORT']),
+    saasSubscriptionController.getAllSubscriptions
+);
+
+routes.get('/api/saas/subscriptions/:id',
+    rateLimiter,
+    authMiddleware,
+    roleMiddleware(['SUPER_ADMIN', 'SUPPORT']),
+    saasSubscriptionController.getSubscriptionById
+);
+
+routes.put('/api/saas/subscriptions/:id',
+    rateLimiter,
+    authMiddleware,
+    roleMiddleware(['SUPER_ADMIN']),
+    saasSubscriptionController.updateSubscription
+);
+
+routes.delete('/api/saas/subscriptions/:id',
+    rateLimiter,
+    authMiddleware,
+    roleMiddleware(['SUPER_ADMIN']),
+    saasSubscriptionController.cancelSubscription
+);
 
 // ==== Webhooks
 routes.post('/api/saas/webhooks/asaas', saasWebhookController.handleWebhook);
@@ -181,5 +266,11 @@ routes.get('/api/tenant/wellhub/checkins', wellhubController.getCheckins);
 routes.get('/api/tenant/wellhub/config', wellhubController.getConfig);
 routes.post('/api/tenant/wellhub/config', wellhubController.createOrUpdateConfig);
 routes.get('/api/tenant/wellhub/users', wellhubController.getWellhubUsers);
+
+// === Access Control (Tenant)
+routes.post('/api/tenant/access-control/sync-member', AccessControlController.syncMember);
+routes.post('/api/tenant/access-control/sync-all-members', AccessControlController.syncAllMembers);
+routes.get('/api/tenant/access-control/logs/member/:memberId', AccessControlController.getMemberAccessLogs);
+routes.get('/api/tenant/access-control/logs/device/:deviceId', AccessControlController.getDeviceAccessLogs);
 
 export default routes;
