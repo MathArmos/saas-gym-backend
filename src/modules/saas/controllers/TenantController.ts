@@ -2,6 +2,7 @@ import { Response } from "express";
 import { AuthenticatedRequest } from "../../../middlewares/roleMiddleware";
 
 import { CreateTenantSchema, UpdateTenantSchema } from "./schemas/TenantSchema";
+import { UpdateTenantInput } from "../models";
 
 import { getTenantService } from "../factories/TenantServiceFactory";
 import { ErrorHandler } from "../../../shared/errors";
@@ -68,7 +69,7 @@ class TenantController {
             }
 
             // Validate and transform the data (lowercase email/slug, trim, etc.)
-            const validatedData = await UpdateTenantSchema.validate(req.body, { strict: true });
+            const validatedData = await UpdateTenantSchema.validate(req.body);
 
             // Security logging
             console.log(`[SECURITY] Tenant ${id} being updated by user ${userId}`);
@@ -79,7 +80,7 @@ class TenantController {
                 console.warn(`[SECURITY] Tenant status changed for ${id} by user ${userId} to ${validatedData.status}`);
             }
 
-            const result = await getTenantService().updateTenant(id, validatedData);
+            const result = await getTenantService().updateTenant(id, validatedData as UpdateTenantInput);
 
             return res.status(200).json(result);
         } catch (err: any) {
