@@ -64,7 +64,7 @@ export class AccessLogPrismaRepository implements IAccessLogRepository {
         biometryVerified: data.biometryVerified,
         peripheral: data.peripheral,
         reason: data.reason,
-      },
+      } as any,
     });
 
     return this.toDomain(prismaLog);
@@ -159,7 +159,7 @@ export class AccessLogPrismaRepository implements IAccessLogRepository {
         reason: data.reason,
         accessGranted: data.accessGranted,
         biometryVerified: data.biometryVerified,
-      },
+      } as any,
     });
 
     return this.toDomain(prismaLog);

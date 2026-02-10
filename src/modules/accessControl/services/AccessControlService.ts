@@ -70,18 +70,18 @@ export class AccessControlService {
     const validation = await this.validateMemberAccess(member, serialNumber, tenantId);
 
     // Respond to device
-    const response: AccessResponseRequest = {
+    const response = {
       deviceId,
       action: validation.granted ? 'grant' : 'deny',
       displayText: validation.displayText,
       releaseTime: validation.granted ? 5 : undefined, // 5 seconds if granted
-    };
+    } as AccessResponseRequest;
 
     await this.accessControlDevice.respondAccessRequest(response);
 
     // Log access attempt
     if (member) {
-      const accessLog: CreateAccessLog = {
+      const accessLog = {
         tenantId,
         memberId: member.id,
         deviceId,
@@ -92,7 +92,7 @@ export class AccessControlService {
         biometryVerified: peripheral === 'biometry',
         peripheral,
         reason: validation.reason,
-      };
+      } as CreateAccessLog;
 
       await this.accessLogRepository.create(accessLog);
     }
@@ -240,14 +240,14 @@ export class AccessControlService {
       (!member.membershipStartsAt || member.membershipStartsAt <= now);
 
     // Prepare member data for sync
-    const memberToSync: MemberToSync = {
+    const memberToSync = {
       memberId: member.id,
       serialNumber: member.serialCatraca,
       name: member.name,
       enabled,
       validFrom: member.membershipStartsAt || undefined,
       validUntil: member.membershipExpiresAt || undefined,
-    };
+    } as MemberToSync;
 
     // Get devices to sync
     const devices = deviceId
@@ -318,7 +318,7 @@ export class AccessControlService {
 
     // Prepare members for sync
     const now = new Date();
-    const membersToSync: MemberToSync[] = members.map((member) => {
+    const membersToSync = members.map((member) => {
       const enabled =
         member.status === MemberStatus.ACTIVE &&
         (!member.membershipExpiresAt || member.membershipExpiresAt >= now) &&
@@ -332,7 +332,7 @@ export class AccessControlService {
         validFrom: member.membershipStartsAt || undefined,
         validUntil: member.membershipExpiresAt || undefined,
       };
-    });
+    }) as MemberToSync[];
 
     // Sync all members
     const syncRequest: SyncMembersRequest = {

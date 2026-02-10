@@ -33,7 +33,9 @@ class AccessControlDeviceFactory {
 
     switch (deviceType) {
       case 'catraca-tupa':
-        return new CatracaTupaAdapter(bridgeUrl);
+        // SignalR hub is typically at /hubs/catraca on the same bridge server
+        const signalRHubURL = `${bridgeUrl}/hubs/catraca`;
+        return new CatracaTupaAdapter(bridgeUrl, signalRHubURL);
 
       case 'henry':
         // TODO: Implement HenryAdapter when needed
