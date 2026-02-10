@@ -1,9 +1,12 @@
 import request from 'supertest';
 import app from '../../app';
 import jwt from 'jsonwebtoken';
+import { useInMemoryRepository as useSaasAdminInMemory } from '../../modules/saas/factories/SaasAdminServiceFactory';
 
 describe('Rate Limiter Tests', () => {
-    const BASE_URL = '/api/saas/admin';
+    const SAAS_ADMIN_URL = '/api/saas/admin';
+    const LOGIN_URL = '/api/auth/login';
+    const DASHBOARD_URL = '/api/tenant/dashboard/summary';
 
     // Generate auth token for tests
     const generateToken = (role: string = 'SUPER_ADMIN') => {
@@ -19,6 +22,11 @@ describe('Rate Limiter Tests', () => {
     // Store original NODE_ENV
     const originalEnv = process.env.NODE_ENV;
 
+    beforeAll(() => {
+        // Use in-memory repositories for tests
+        useSaasAdminInMemory();
+    });
+
     beforeEach(() => {
         // Enable rate limiting for these tests
         process.env.NODE_ENV = 'production';
@@ -29,7 +37,7 @@ describe('Rate Limiter Tests', () => {
         process.env.NODE_ENV = originalEnv;
     });
 
-    describe('Admin Creation Rate Limiter', () => {
+    describe('Creation Rate Limiter (5 req/15min)', () => {
         it('should allow up to 5 creation requests within 15 minutes', async () => {
             const validAdmin = {
                 email: `test${Date.now()}@example.com`,
@@ -41,7 +49,7 @@ describe('Rate Limiter Tests', () => {
             // Make 5 requests (should all succeed)
             for (let i = 0; i < 5; i++) {
                 const response = await request(app)
-                    .post(BASE_URL)
+                    .post(SAAS_ADMIN_URL)
                     .set('Authorization', `Bearer ${token}`)
                     .send({
                         ...validAdmin,
@@ -64,7 +72,7 @@ describe('Rate Limiter Tests', () => {
             // Make 5 successful requests first
             for (let i = 0; i < 5; i++) {
                 await request(app)
-                    .post(BASE_URL)
+                    .post(SAAS_ADMIN_URL)
                     .set('Authorization', `Bearer ${token}`)
                     .send({
                         ...validAdmin,
@@ -74,7 +82,7 @@ describe('Rate Limiter Tests', () => {
 
             // 6th request should be rate limited
             const response = await request(app)
-                .post(BASE_URL)
+                .post(SAAS_ADMIN_URL)
                 .set('Authorization', `Bearer ${token}`)
                 .send({
                     ...validAdmin,
@@ -90,7 +98,7 @@ describe('Rate Limiter Tests', () => {
             // Make 5 requests to hit the limit
             for (let i = 0; i < 5; i++) {
                 await request(app)
-                    .post(BASE_URL)
+                    .post(SAAS_ADMIN_URL)
                     .set('Authorization', `Bearer ${token}`)
                     .send({
                         email: `retry${Date.now()}-${i}@example.com`,
@@ -102,7 +110,7 @@ describe('Rate Limiter Tests', () => {
 
             // Next request should be blocked
             const response = await request(app)
-                .post(BASE_URL)
+                .post(SAAS_ADMIN_URL)
                 .set('Authorization', `Bearer ${token}`)
                 .send({
                     email: `retry${Date.now()}-final@example.com`,
@@ -117,12 +125,12 @@ describe('Rate Limiter Tests', () => {
         });
     });
 
-    describe('Admin Read Rate Limiter', () => {
+    describe('Read Rate Limiter (100 req/15min)', () => {
         it('should allow up to 100 read requests within 15 minutes', async () => {
             // Test with fewer requests to keep test fast (e.g., 10 requests)
             for (let i = 0; i < 10; i++) {
                 const response = await request(app)
-                    .get(BASE_URL)
+                    .get(SAAS_ADMIN_URL)
                     .set('Authorization', `Bearer ${token}`);
 
                 expect(response.status).toBe(200);
@@ -130,9 +138,9 @@ describe('Rate Limiter Tests', () => {
         });
 
         // Note: Testing 101 requests would be slow, so we verify the limiter exists
-        it('should have read rate limiter configured', async () => {
+        it('should have read rate limiter configured with limit of 100', async () => {
             const response = await request(app)
-                .get(BASE_URL)
+                .get(SAAS_ADMIN_URL)
                 .set('Authorization', `Bearer ${token}`);
 
             // Check for rate limit headers
@@ -141,12 +149,12 @@ describe('Rate Limiter Tests', () => {
         });
     });
 
-    describe('Admin Mutation Rate Limiter', () => {
+    describe('Mutation Rate Limiter (20 req/15min)', () => {
         it('should allow up to 20 mutation requests within 15 minutes', async () => {
             // Test with fewer requests (e.g., 5 update attempts)
             for (let i = 0; i < 5; i++) {
                 const response = await request(app)
-                    .put(`${BASE_URL}/non-existent-id-${i}`)
+                    .put(`${SAAS_ADMIN_URL}/non-existent-id-${i}`)
                     .set('Authorization', `Bearer ${token}`)
                     .send({ name: 'Updated Name' });
 
@@ -155,15 +163,77 @@ describe('Rate Limiter Tests', () => {
             }
         });
 
-        it('should have mutation rate limiter configured', async () => {
+        it('should have mutation rate limiter configured with limit of 20', async () => {
             const response = await request(app)
-                .put(`${BASE_URL}/test-id`)
+                .put(`${SAAS_ADMIN_URL}/test-id`)
                 .set('Authorization', `Bearer ${token}`)
                 .send({ name: 'Test' });
 
             // Check for rate limit headers
             expect(response.headers).toHaveProperty('ratelimit-limit');
             expect(response.headers['ratelimit-limit']).toBe('20');
+        });
+    });
+
+    describe('Login Rate Limiter (5 req/15min) - CRITICAL', () => {
+        it('should have login rate limiter configured with limit of 5', async () => {
+            const response = await request(app)
+                .post(LOGIN_URL)
+                .send({
+                    email: 'test@example.com',
+                    password: 'wrongpassword'
+                });
+
+            // Check for rate limit headers (login will fail with 401, but headers should be present)
+            expect(response.headers).toHaveProperty('ratelimit-limit');
+            expect(response.headers['ratelimit-limit']).toBe('5');
+        });
+
+        it('should block the 6th login attempt with 429 status', async () => {
+            // Make 5 login attempts
+            for (let i = 0; i < 5; i++) {
+                await request(app)
+                    .post(LOGIN_URL)
+                    .send({
+                        email: `bruteforce${Date.now()}-${i}@example.com`,
+                        password: 'wrongpassword'
+                    });
+            }
+
+            // 6th attempt should be rate limited
+            const response = await request(app)
+                .post(LOGIN_URL)
+                .send({
+                    email: 'bruteforce@example.com',
+                    password: 'wrongpassword'
+                });
+
+            expect(response.status).toBe(429);
+            expect(response.body).toHaveProperty('error');
+            expect(response.body.error).toContain('Muitas tentativas');
+        });
+    });
+
+    describe('Dashboard Rate Limiter (100 req/15min)', () => {
+        it('should have dashboard rate limiter configured with limit of 100', async () => {
+            const response = await request(app)
+                .get(DASHBOARD_URL)
+                .set('Authorization', `Bearer ${token}`);
+
+            // Check for rate limit headers
+            expect(response.headers).toHaveProperty('ratelimit-limit');
+            expect(response.headers['ratelimit-limit']).toBe('100');
+        });
+
+        it('should allow multiple dashboard requests within limit', async () => {
+            // Make 10 dashboard requests (should all succeed)
+            for (let i = 0; i < 10; i++) {
+                const response = await request(app)
+                    .get(DASHBOARD_URL)
+                    .set('Authorization', `Bearer ${token}`);
+
+                expect(response.status).not.toBe(429);
+            }
         });
     });
 
@@ -177,7 +247,7 @@ describe('Rate Limiter Tests', () => {
             // Make 10 rapid requests (should all succeed without rate limiting)
             for (let i = 0; i < 10; i++) {
                 const response = await request(app)
-                    .post(BASE_URL)
+                    .post(SAAS_ADMIN_URL)
                     .set('Authorization', `Bearer ${token}`)
                     .send({
                         email: `skip${Date.now()}-${i}@example.com`,

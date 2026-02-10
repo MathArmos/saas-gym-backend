@@ -1,16 +1,40 @@
-import { Request, Response } from 'express';
+import { Response } from 'express';
+import { AuthenticatedRequest } from '../../../middlewares/roleMiddleware';
 import { CreateUserSchema, UpdateUserSchema } from './schemas/UserSchema';
 import { getUserService } from '../factories/UserServiceFactory';
 import { ErrorHandler } from '../../../shared/errors';
 
 class UserController {
 
-    async createUser(req: Request, res: Response) {
+    async createUser(req: AuthenticatedRequest, res: Response) {
         try {
-            await CreateUserSchema.validate(req.body);
+            const userTenantId = req.user?.tenantId;
 
-            const result = await getUserService().createUser(req.body);
+            if (!userTenantId) {
+                console.warn('[SECURITY] User creation failed: No tenantId in JWT');
+                return res.status(403).json({ error: 'Tenant nao identificado' });
+            }
 
+            const allowedFields = ['email', 'password', 'name', 'phone', 'cpf', 'role'];
+            const unknownFields = Object.keys(req.body).filter(key => !allowedFields.includes(key));
+            if (unknownFields.length > 0) {
+                return res.status(400).json({
+                    error: 'Campos desconhecidos nao sao permitidos',
+                    fields: unknownFields
+                });
+            }
+
+            const validatedData = await CreateUserSchema.validate(req.body);
+
+            // Force tenantId from JWT (IDOR protection)
+            const userData = {
+                ...validatedData,
+                tenantId: userTenantId
+            };
+
+            const result = await getUserService().createUser(userData);
+
+            console.log(`[SECURITY] User created: ${result.id} in tenant ${userTenantId} by admin ${req.user?.id}`);
             return res.status(201).json(result);
         } catch (err: any) {
             if (err.name === 'ValidationError') {
@@ -23,15 +47,16 @@ class UserController {
         }
     }
 
-    async getAllUsers(req: Request, res: Response) {
+    async getAllUsers(req: AuthenticatedRequest, res: Response) {
         try {
-            const { tenantId } = req.query;
+            const userTenantId = req.user?.tenantId;
 
-            if (!tenantId || typeof tenantId !== 'string') {
-                return res.status(400).json({ error: 'tenantId e obrigatorio' });
+            if (!userTenantId) {
+                console.warn('[SECURITY] Users list failed: No tenantId in JWT');
+                return res.status(403).json({ error: 'Tenant nao identificado' });
             }
 
-            const result = await getUserService().getAllUsers(tenantId);
+            const result = await getUserService().getAllUsers(userTenantId);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -39,20 +64,21 @@ class UserController {
         }
     }
 
-    async getUserById(req: Request, res: Response) {
+    async getUserById(req: AuthenticatedRequest, res: Response) {
         try {
             const { id } = req.params;
-            const { tenantId } = req.query;
+            const userTenantId = req.user?.tenantId;
 
             if (!id) {
                 return res.status(400).json({ error: 'ID e obrigatorio' });
             }
 
-            if (!tenantId || typeof tenantId !== 'string') {
-                return res.status(400).json({ error: 'tenantId e obrigatorio' });
+            if (!userTenantId) {
+                console.warn('[SECURITY] User read failed: No tenantId in JWT');
+                return res.status(403).json({ error: 'Tenant nao identificado' });
             }
 
-            const result = await getUserService().getUserById(id, tenantId);
+            const result = await getUserService().getUserById(id, userTenantId);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -60,23 +86,34 @@ class UserController {
         }
     }
 
-    async updateUser(req: Request, res: Response) {
+    async updateUser(req: AuthenticatedRequest, res: Response) {
         try {
             const { id } = req.params;
-            const { tenantId } = req.query;
+            const userTenantId = req.user?.tenantId;
 
             if (!id) {
                 return res.status(400).json({ error: 'ID e obrigatorio' });
             }
 
-            if (!tenantId || typeof tenantId !== 'string') {
-                return res.status(400).json({ error: 'tenantId e obrigatorio' });
+            if (!userTenantId) {
+                console.warn('[SECURITY] User update failed: No tenantId in JWT');
+                return res.status(403).json({ error: 'Tenant nao identificado' });
             }
 
-            await UpdateUserSchema.validate(req.body, { strict: true });
+            const allowedFields = ['email', 'password', 'name', 'phone', 'cpf', 'role'];
+            const unknownFields = Object.keys(req.body).filter(key => !allowedFields.includes(key));
+            if (unknownFields.length > 0) {
+                return res.status(400).json({
+                    error: 'Campos desconhecidos nao sao permitidos',
+                    fields: unknownFields
+                });
+            }
 
-            const result = await getUserService().updateUser(id, tenantId, req.body);
+            const validatedData = await UpdateUserSchema.validate(req.body);
 
+            const result = await getUserService().updateUser(id, userTenantId, validatedData);
+
+            console.log(`[SECURITY] User updated: ${id} in tenant ${userTenantId} by admin ${req.user?.id}`);
             return res.status(200).json(result);
         } catch (err: any) {
             if (err.name === 'ValidationError') {
@@ -89,21 +126,23 @@ class UserController {
         }
     }
 
-    async archiveUser(req: Request, res: Response) {
+    async archiveUser(req: AuthenticatedRequest, res: Response) {
         try {
             const { id } = req.params;
-            const { tenantId } = req.query;
+            const userTenantId = req.user?.tenantId;
 
             if (!id) {
                 return res.status(400).json({ error: 'ID e obrigatorio' });
             }
 
-            if (!tenantId || typeof tenantId !== 'string') {
-                return res.status(400).json({ error: 'tenantId e obrigatorio' });
+            if (!userTenantId) {
+                console.warn('[SECURITY] User archive failed: No tenantId in JWT');
+                return res.status(403).json({ error: 'Tenant nao identificado' });
             }
 
-            const result = await getUserService().archiveUser(id, tenantId);
+            const result = await getUserService().archiveUser(id, userTenantId);
 
+            console.log(`[SECURITY] User archived: ${id} in tenant ${userTenantId} by admin ${req.user?.id}`);
             return res.status(200).json(result);
         } catch (err: any) {
             return ErrorHandler.handle(err, res);

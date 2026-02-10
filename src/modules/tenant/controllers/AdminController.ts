@@ -1,15 +1,34 @@
-import { Request, Response } from 'express';
+import { Response } from 'express';
+import { AuthenticatedRequest } from '../../../middlewares/roleMiddleware';
 import { CreateAdminSchema, UpdateAdminSchema } from './schemas/AdminSchema';
 import { getAdminService } from '../factories/AdminServiceFactory';
 import { ErrorHandler } from '../../../shared/errors';
 
 class AdminController {
 
-    async createAdmin(req: Request, res: Response) {
+    async createAdmin(req: AuthenticatedRequest, res: Response) {
         try {
-            await CreateAdminSchema.validate(req.body);
+            const userTenantId = req.user?.tenantId;
 
-            const result = await getAdminService().createAdmin(req.body);
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant nao identificado' });
+            }
+
+            const allowedFields = ['email', 'password', 'name', 'phone', 'cpf', 'role'];
+            const unknownFields = Object.keys(req.body).filter(key => !allowedFields.includes(key));
+            if (unknownFields.length > 0) {
+                return res.status(400).json({ error: 'Campos desconhecidos nao sao permitidos' });
+            }
+
+            const validatedData = await CreateAdminSchema.validate(req.body);
+
+            // IDOR Protection: Force tenantId from authenticated user
+            const adminData = {
+                ...validatedData,
+                tenantId: userTenantId
+            };
+
+            const result = await getAdminService().createAdmin(adminData);
 
             return res.status(201).json(result);
         } catch (err: any) {
@@ -23,15 +42,16 @@ class AdminController {
         }
     }
 
-    async getAllAdmins(req: Request, res: Response) {
+    async getAllAdmins(req: AuthenticatedRequest, res: Response) {
         try {
-            const { tenantId } = req.query;
+            const userTenantId = req.user?.tenantId;
 
-            if (!tenantId || typeof tenantId !== 'string') {
-                return res.status(400).json({ error: 'tenantId e obrigatorio' });
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant nao identificado' });
             }
 
-            const result = await getAdminService().getAllAdmins(tenantId);
+            // IDOR Protection: Use tenantId from authenticated user, ignore query param
+            const result = await getAdminService().getAllAdmins(userTenantId);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -39,20 +59,21 @@ class AdminController {
         }
     }
 
-    async getAdminById(req: Request, res: Response) {
+    async getAdminById(req: AuthenticatedRequest, res: Response) {
         try {
             const { id } = req.params;
-            const { tenantId } = req.query;
+            const userTenantId = req.user?.tenantId;
 
             if (!id) {
                 return res.status(400).json({ error: 'ID e obrigatorio' });
             }
 
-            if (!tenantId || typeof tenantId !== 'string') {
-                return res.status(400).json({ error: 'tenantId e obrigatorio' });
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant nao identificado' });
             }
 
-            const result = await getAdminService().getAdminById(id, tenantId);
+            // IDOR Protection: Use tenantId from authenticated user
+            const result = await getAdminService().getAdminById(id, userTenantId);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -60,22 +81,29 @@ class AdminController {
         }
     }
 
-    async updateAdmin(req: Request, res: Response) {
+    async updateAdmin(req: AuthenticatedRequest, res: Response) {
         try {
             const { id } = req.params;
-            const { tenantId } = req.query;
+            const userTenantId = req.user?.tenantId;
 
             if (!id) {
                 return res.status(400).json({ error: 'ID e obrigatorio' });
             }
 
-            if (!tenantId || typeof tenantId !== 'string') {
-                return res.status(400).json({ error: 'tenantId e obrigatorio' });
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant nao identificado' });
             }
 
-            await UpdateAdminSchema.validate(req.body, { strict: true });
+            const allowedFields = ['email', 'password', 'name', 'phone', 'cpf', 'role'];
+            const unknownFields = Object.keys(req.body).filter(key => !allowedFields.includes(key));
+            if (unknownFields.length > 0) {
+                return res.status(400).json({ error: 'Campos desconhecidos nao sao permitidos' });
+            }
 
-            const result = await getAdminService().updateAdmin(id, tenantId, req.body);
+            const validatedData = await UpdateAdminSchema.validate(req.body);
+
+            // IDOR Protection: Use tenantId from authenticated user
+            const result = await getAdminService().updateAdmin(id, userTenantId, validatedData);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -89,20 +117,21 @@ class AdminController {
         }
     }
 
-    async archiveAdmin(req: Request, res: Response) {
+    async archiveAdmin(req: AuthenticatedRequest, res: Response) {
         try {
             const { id } = req.params;
-            const { tenantId } = req.query;
+            const userTenantId = req.user?.tenantId;
 
             if (!id) {
                 return res.status(400).json({ error: 'ID e obrigatorio' });
             }
 
-            if (!tenantId || typeof tenantId !== 'string') {
-                return res.status(400).json({ error: 'tenantId e obrigatorio' });
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant nao identificado' });
             }
 
-            const result = await getAdminService().archiveAdmin(id, tenantId);
+            // IDOR Protection: Use tenantId from authenticated user
+            const result = await getAdminService().archiveAdmin(id, userTenantId);
 
             return res.status(200).json(result);
         } catch (err: any) {

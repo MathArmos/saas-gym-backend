@@ -60,13 +60,18 @@ class MockAccessControlDevice implements IAccessControlDevice {
 
   async getStatus(deviceId: string): Promise<DeviceStatus> {
     const connected = this.connectedDevices.get(deviceId) || false;
-    return {
+    const status: DeviceStatus = {
       deviceId,
       ip: '127.0.0.1',
       port: 5000,
       status: connected ? 'connected' : 'disconnected',
-      lastHeartbeat: connected ? new Date() : undefined,
     };
+
+    if (connected) {
+      status.lastHeartbeat = new Date();
+    }
+
+    return status;
   }
 
   onAccessRequested(handler: (event: AccessRequestEvent) => void): void {

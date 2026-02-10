@@ -1,5 +1,6 @@
 import request from 'supertest';
 import app from '../../../app.js';
+import jwt from 'jsonwebtoken';
 
 // Factory imports
 import {
@@ -19,10 +20,17 @@ describe('User (Tenant) Integration Tests', () => {
     // Shared repository instance
     let userRepository: InMemoryUserRepository;
 
+    const generateToken = (tenantId: string = TEST_TENANT_ID) => {
+        return jwt.sign(
+            { sub: 'admin-id', email: 'admin@test.com', role: 'ADMIN', tenantId, userType: 'admin' },
+            process.env.JWT_SECRET || 'test-secret',
+            { expiresIn: '1h' }
+        );
+    };
+
     const validUser = {
-        tenantId: TEST_TENANT_ID,
         email: 'user@academia.com',
-        password: 'senha123',
+        password: 'StrongPassword123!',
         name: 'User Academia',
         phone: '11999999999',
         cpf: '12345678901',
@@ -50,8 +58,10 @@ describe('User (Tenant) Integration Tests', () => {
     // =========================================================================
     describe('POST /api/tenant/users', () => {
         it('should create a new user with valid data', async () => {
+            const token = generateToken();
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .send(validUser);
 
             expect(response.status).toBe(201);
@@ -67,12 +77,17 @@ describe('User (Tenant) Integration Tests', () => {
         });
 
         it('should return 409 when creating user with duplicate email', async () => {
+            const token = generateToken();
             // First create a user
-            await request(app).post(BASE_URL).send(validUser);
+            await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
+                .send(validUser);
 
             // Try to create another with same email
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .send({ ...validUser, cpf: '98765432100' });
 
             expect(response.status).toBe(409);
@@ -81,12 +96,17 @@ describe('User (Tenant) Integration Tests', () => {
         });
 
         it('should return 409 when creating user with duplicate CPF', async () => {
+            const token = generateToken();
             // First create a user
-            await request(app).post(BASE_URL).send(validUser);
+            await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
+                .send(validUser);
 
             // Try to create another with same CPF
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .send({ ...validUser, email: 'outro@academia.com' });
 
             expect(response.status).toBe(409);
@@ -95,8 +115,10 @@ describe('User (Tenant) Integration Tests', () => {
         });
 
         it('should return 400 when required fields are missing', async () => {
+            const token = generateToken();
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .send({ name: 'Test' });
 
             expect(response.status).toBe(400);
@@ -104,8 +126,10 @@ describe('User (Tenant) Integration Tests', () => {
         });
 
         it('should return 400 when email is invalid', async () => {
+            const token = generateToken();
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .send({ ...validUser, email: 'invalid-email' });
 
             expect(response.status).toBe(400);
@@ -113,11 +137,13 @@ describe('User (Tenant) Integration Tests', () => {
         });
 
         it('should allow creating user without CPF', async () => {
+            const token = generateToken();
             const userWithoutCpf = { ...validUser };
             delete (userWithoutCpf as any).cpf;
 
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .send(userWithoutCpf);
 
             expect(response.status).toBe(201);
@@ -126,12 +152,18 @@ describe('User (Tenant) Integration Tests', () => {
 
         it('should allow creating user in different tenant with same email', async () => {
             // First create a user in TEST_TENANT_ID
-            await request(app).post(BASE_URL).send(validUser);
+            const token1 = generateToken(TEST_TENANT_ID);
+            await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${token1}`)
+                .send(validUser);
 
             // Create another user with same email but different tenant
+            const token2 = generateToken(OTHER_TENANT_ID);
             const response = await request(app)
                 .post(BASE_URL)
-                .send({ ...validUser, tenantId: OTHER_TENANT_ID });
+                .set('Authorization', `Bearer ${token2}`)
+                .send(validUser);
 
             expect(response.status).toBe(201);
             expect(response.body.tenantId).toBe(OTHER_TENANT_ID);
@@ -144,13 +176,18 @@ describe('User (Tenant) Integration Tests', () => {
     describe('GET /api/tenant/users', () => {
         beforeEach(async () => {
             // Create a user for list tests
-            await request(app).post(BASE_URL).send(validUser);
+            const token = generateToken();
+            await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
+                .send(validUser);
         });
 
         it('should return list of active users for tenant', async () => {
+            const token = generateToken();
             const response = await request(app)
                 .get(BASE_URL)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${token}`);
 
             expect(response.status).toBe(200);
             expect(Array.isArray(response.body)).toBe(true);
@@ -161,35 +198,31 @@ describe('User (Tenant) Integration Tests', () => {
         });
 
         it('should return empty array when no users exist for tenant', async () => {
+            const token = generateToken('770e8400-e29b-41d4-a716-446655440002');
             const response = await request(app)
                 .get(BASE_URL)
-                .query({ tenantId: '770e8400-e29b-41d4-a716-446655440002' });
+                .set('Authorization', `Bearer ${token}`);
 
             expect(response.status).toBe(200);
             expect(Array.isArray(response.body)).toBe(true);
             expect(response.body.length).toBe(0);
         });
 
-        it('should return 400 when tenantId is not provided', async () => {
-            const response = await request(app)
-                .get(BASE_URL);
-
-            expect(response.status).toBe(400);
-            expect(response.body).toHaveProperty('error');
-            expect(response.body.error).toContain('tenantId');
-        });
-
         it('should not return users from other tenants', async () => {
             // Create user in another tenant
-            await request(app).post(BASE_URL).send({
-                ...validUser,
-                tenantId: OTHER_TENANT_ID,
-                email: 'other@academia.com'
-            });
+            const token2 = generateToken(OTHER_TENANT_ID);
+            await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${token2}`)
+                .send({
+                    ...validUser,
+                    email: 'other@academia.com'
+                });
 
+            const token1 = generateToken(TEST_TENANT_ID);
             const response = await request(app)
                 .get(BASE_URL)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${token1}`);
 
             expect(response.status).toBe(200);
             expect(response.body.length).toBe(1);
@@ -202,14 +235,19 @@ describe('User (Tenant) Integration Tests', () => {
     // =========================================================================
     describe('GET /api/tenant/users/:id', () => {
         beforeEach(async () => {
-            const response = await request(app).post(BASE_URL).send(validUser);
+            const token = generateToken();
+            const response = await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
+                .send(validUser);
             createdUserId = response.body.id;
         });
 
         it('should return user by ID', async () => {
+            const token = generateToken();
             const response = await request(app)
                 .get(`${BASE_URL}/${createdUserId}`)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${token}`);
 
             expect(response.status).toBe(200);
             expect(response.body.id).toBe(createdUserId);
@@ -218,29 +256,23 @@ describe('User (Tenant) Integration Tests', () => {
         });
 
         it('should return 404 when user not found', async () => {
+            const token = generateToken();
             const fakeId = '00000000-0000-0000-0000-000000000000';
             const response = await request(app)
                 .get(`${BASE_URL}/${fakeId}`)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${token}`);
 
             expect(response.status).toBe(404);
             expect(response.body).toHaveProperty('error');
         });
 
         it('should return 404 when user belongs to different tenant', async () => {
+            const token = generateToken(OTHER_TENANT_ID);
             const response = await request(app)
                 .get(`${BASE_URL}/${createdUserId}`)
-                .query({ tenantId: OTHER_TENANT_ID });
+                .set('Authorization', `Bearer ${token}`);
 
             expect(response.status).toBe(404);
-            expect(response.body).toHaveProperty('error');
-        });
-
-        it('should return 400 when tenantId is not provided', async () => {
-            const response = await request(app)
-                .get(`${BASE_URL}/${createdUserId}`);
-
-            expect(response.status).toBe(400);
             expect(response.body).toHaveProperty('error');
         });
     });
@@ -250,11 +282,16 @@ describe('User (Tenant) Integration Tests', () => {
     // =========================================================================
     describe('PUT /api/tenant/users/:id', () => {
         beforeEach(async () => {
-            const response = await request(app).post(BASE_URL).send(validUser);
+            const token = generateToken();
+            const response = await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
+                .send(validUser);
             createdUserId = response.body.id;
         });
 
         it('should update user with valid data', async () => {
+            const token = generateToken();
             const updateData = {
                 name: 'User Atualizado',
                 phone: '11888888888'
@@ -262,7 +299,7 @@ describe('User (Tenant) Integration Tests', () => {
 
             const response = await request(app)
                 .put(`${BASE_URL}/${createdUserId}`)
-                .query({ tenantId: TEST_TENANT_ID })
+                .set('Authorization', `Bearer ${token}`)
                 .send(updateData);
 
             expect(response.status).toBe(200);
@@ -273,10 +310,11 @@ describe('User (Tenant) Integration Tests', () => {
         });
 
         it('should return 404 when updating non-existent user', async () => {
+            const token = generateToken();
             const fakeId = '00000000-0000-0000-0000-000000000000';
             const response = await request(app)
                 .put(`${BASE_URL}/${fakeId}`)
-                .query({ tenantId: TEST_TENANT_ID })
+                .set('Authorization', `Bearer ${token}`)
                 .send({ name: 'New Name' });
 
             expect(response.status).toBe(404);
@@ -284,17 +322,21 @@ describe('User (Tenant) Integration Tests', () => {
         });
 
         it('should return 409 when updating to duplicate email', async () => {
+            const token = generateToken();
             // Create another user
-            await request(app).post(BASE_URL).send({
-                ...validUser,
-                email: 'outro@academia.com',
-                cpf: '98765432100'
-            });
+            await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
+                .send({
+                    ...validUser,
+                    email: 'outro@academia.com',
+                    cpf: '98765432100'
+                });
 
             // Try to update first user with second user's email
             const response = await request(app)
                 .put(`${BASE_URL}/${createdUserId}`)
-                .query({ tenantId: TEST_TENANT_ID })
+                .set('Authorization', `Bearer ${token}`)
                 .send({ email: 'outro@academia.com' });
 
             expect(response.status).toBe(409);
@@ -303,17 +345,21 @@ describe('User (Tenant) Integration Tests', () => {
         });
 
         it('should return 409 when updating to duplicate CPF', async () => {
+            const token = generateToken();
             // Create another user
-            await request(app).post(BASE_URL).send({
-                ...validUser,
-                email: 'outro@academia.com',
-                cpf: '98765432100'
-            });
+            await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
+                .send({
+                    ...validUser,
+                    email: 'outro@academia.com',
+                    cpf: '98765432100'
+                });
 
             // Try to update first user with second user's CPF
             const response = await request(app)
                 .put(`${BASE_URL}/${createdUserId}`)
-                .query({ tenantId: TEST_TENANT_ID })
+                .set('Authorization', `Bearer ${token}`)
                 .send({ cpf: '98765432100' });
 
             expect(response.status).toBe(409);
@@ -322,10 +368,11 @@ describe('User (Tenant) Integration Tests', () => {
         });
 
         it('should allow updating password', async () => {
+            const token = generateToken();
             const response = await request(app)
                 .put(`${BASE_URL}/${createdUserId}`)
-                .query({ tenantId: TEST_TENANT_ID })
-                .send({ password: 'novasenha123' });
+                .set('Authorization', `Bearer ${token}`)
+                .send({ password: 'NewStrongPassword123!' });
 
             expect(response.status).toBe(200);
             expect(response.body).not.toHaveProperty('password');
@@ -337,14 +384,19 @@ describe('User (Tenant) Integration Tests', () => {
     // =========================================================================
     describe('PATCH /api/tenant/users/:id/archive', () => {
         beforeEach(async () => {
-            const response = await request(app).post(BASE_URL).send(validUser);
+            const token = generateToken();
+            const response = await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
+                .send(validUser);
             createdUserId = response.body.id;
         });
 
         it('should archive the user', async () => {
+            const token = generateToken();
             const response = await request(app)
                 .patch(`${BASE_URL}/${createdUserId}/archive`)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${token}`);
 
             expect(response.status).toBe(200);
             expect(response.body.isActive).toBe(false);
@@ -352,25 +404,27 @@ describe('User (Tenant) Integration Tests', () => {
         });
 
         it('should return 404 when archiving non-existent user', async () => {
+            const token = generateToken();
             const fakeId = '00000000-0000-0000-0000-000000000000';
             const response = await request(app)
                 .patch(`${BASE_URL}/${fakeId}/archive`)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${token}`);
 
             expect(response.status).toBe(404);
             expect(response.body).toHaveProperty('error');
         });
 
         it('should return 409 when archiving already archived user', async () => {
+            const token = generateToken();
             // First archive
             await request(app)
                 .patch(`${BASE_URL}/${createdUserId}/archive`)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${token}`);
 
             // Try to archive again
             const response = await request(app)
                 .patch(`${BASE_URL}/${createdUserId}/archive`)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${token}`);
 
             expect(response.status).toBe(409);
             expect(response.body).toHaveProperty('error');
@@ -378,15 +432,16 @@ describe('User (Tenant) Integration Tests', () => {
         });
 
         it('should not return archived user in list', async () => {
+            const token = generateToken();
             // Archive the user
             await request(app)
                 .patch(`${BASE_URL}/${createdUserId}/archive`)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${token}`);
 
             // Get list
             const response = await request(app)
                 .get(BASE_URL)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${token}`);
 
             expect(response.status).toBe(200);
             const archivedUser = response.body.find(

@@ -1,15 +1,37 @@
-import { Request, Response } from 'express';
+import { Response } from 'express';
+import { AuthenticatedRequest } from '../../../middlewares/roleMiddleware';
 import { CreateModalitySchema, UpdateModalitySchema } from './schemas/ModalitySchema';
 import { getModalityService } from '../factories/ModalityServiceFactory';
 import { ErrorHandler } from '../../../shared/errors';
 
 class ModalityController {
 
-    async createModality(req: Request, res: Response) {
+    async createModality(req: AuthenticatedRequest, res: Response) {
         try {
-            await CreateModalitySchema.validate(req.body);
+            const userTenantId = req.user?.tenantId;
 
-            const result = await getModalityService().createModality(req.body);
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant não identificado' });
+            }
+
+            const allowedFields = ['name'];
+            const unknownFields = Object.keys(req.body).filter(key => !allowedFields.includes(key));
+            if (unknownFields.length > 0) {
+                return res.status(400).json({ error: 'Campos desconhecidos nao sao permitidos' });
+            }
+
+            // Inject tenantId from authenticated user
+            const dataWithTenantId = {
+                ...req.body,
+                tenantId: userTenantId
+            };
+
+            const validatedData = await CreateModalitySchema.validate(dataWithTenantId);
+
+            const result = await getModalityService().createModality({
+                name: validatedData.name,
+                tenantId: userTenantId
+            });
 
             return res.status(201).json(result);
         } catch (err: any) {
@@ -23,15 +45,15 @@ class ModalityController {
         }
     }
 
-    async getAllModalities(req: Request, res: Response) {
+    async getAllModalities(req: AuthenticatedRequest, res: Response) {
         try {
-            const { tenantId } = req.query;
+            const userTenantId = req.user?.tenantId;
 
-            if (!tenantId || typeof tenantId !== 'string') {
-                return res.status(400).json({ error: 'tenantId e obrigatorio' });
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant não identificado' });
             }
 
-            const result = await getModalityService().getAllModalities(tenantId);
+            const result = await getModalityService().getAllModalities(userTenantId);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -39,20 +61,23 @@ class ModalityController {
         }
     }
 
-    async getModalityById(req: Request, res: Response) {
+    async getModalityById(req: AuthenticatedRequest, res: Response) {
         try {
             const { id } = req.params;
-            const { tenantId } = req.query;
+            const userTenantId = req.user?.tenantId;
 
             if (!id) {
                 return res.status(400).json({ error: 'ID e obrigatorio' });
             }
 
-            if (!tenantId || typeof tenantId !== 'string') {
-                return res.status(400).json({ error: 'tenantId e obrigatorio' });
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant não identificado' });
             }
 
-            const result = await getModalityService().getModalityById(id, tenantId);
+            const result = await getModalityService().getModalityById(id, userTenantId);
+
+            // IDOR Protection: Service already validates tenantId, if not found return 404
+            // NotFoundError from service will be caught and handled by ErrorHandler
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -60,22 +85,34 @@ class ModalityController {
         }
     }
 
-    async updateModality(req: Request, res: Response) {
+    async updateModality(req: AuthenticatedRequest, res: Response) {
         try {
             const { id } = req.params;
-            const { tenantId } = req.query;
+            const userTenantId = req.user?.tenantId;
 
             if (!id) {
                 return res.status(400).json({ error: 'ID e obrigatorio' });
             }
 
-            if (!tenantId || typeof tenantId !== 'string') {
-                return res.status(400).json({ error: 'tenantId e obrigatorio' });
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant não identificado' });
             }
 
-            await UpdateModalitySchema.validate(req.body, { strict: true });
+            const allowedFields = ['name'];
+            const unknownFields = Object.keys(req.body).filter(key => !allowedFields.includes(key));
+            if (unknownFields.length > 0) {
+                return res.status(400).json({ error: 'Campos desconhecidos nao sao permitidos' });
+            }
 
-            const result = await getModalityService().updateModality(id, tenantId, req.body);
+            const validatedData = await UpdateModalitySchema.validate(req.body);
+
+            const data: any = {};
+            if (validatedData.name) data.name = validatedData.name;
+
+            const result = await getModalityService().updateModality(id, userTenantId, data);
+
+            // IDOR Protection: Service validates tenantId ownership
+            // If cross-tenant access attempted, NotFoundError is thrown
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -89,20 +126,23 @@ class ModalityController {
         }
     }
 
-    async archiveModality(req: Request, res: Response) {
+    async archiveModality(req: AuthenticatedRequest, res: Response) {
         try {
             const { id } = req.params;
-            const { tenantId } = req.query;
+            const userTenantId = req.user?.tenantId;
 
             if (!id) {
                 return res.status(400).json({ error: 'ID e obrigatorio' });
             }
 
-            if (!tenantId || typeof tenantId !== 'string') {
-                return res.status(400).json({ error: 'tenantId e obrigatorio' });
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant não identificado' });
             }
 
-            const result = await getModalityService().archiveModality(id, tenantId);
+            const result = await getModalityService().archiveModality(id, userTenantId);
+
+            // IDOR Protection: Service validates tenantId ownership
+            // If cross-tenant access attempted, NotFoundError is thrown
 
             return res.status(200).json(result);
         } catch (err: any) {

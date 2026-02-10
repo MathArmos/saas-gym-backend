@@ -41,6 +41,8 @@ class AdminService {
             password: hashedPassword
         });
 
+        console.log(`[SECURITY] Admin created: ${admin.id} | Email: ${admin.email} | Tenant: ${admin.tenantId}`);
+
         return this.excludePassword(admin);
     }
 
@@ -89,6 +91,7 @@ class AdminService {
         let updateData = { ...data };
         if (data.password) {
             updateData.password = await PasswordService.hash(data.password);
+            console.log(`[SECURITY] Password changed for Admin: ${id} | Tenant: ${tenantId}`);
         }
 
         const updatedAdmin = await this._adminRepository.update(id, tenantId, updateData);
@@ -96,6 +99,8 @@ class AdminService {
         if (!updatedAdmin) {
             throw new NotFoundError('Admin nao encontrado');
         }
+
+        console.log(`[SECURITY] Admin updated: ${id} | Tenant: ${tenantId}`);
 
         return this.excludePassword(updatedAdmin);
     }
@@ -116,6 +121,8 @@ class AdminService {
         if (!archivedAdmin) {
             throw new NotFoundError('Admin nao encontrado');
         }
+
+        console.log(`[SECURITY] Admin archived: ${id} | Tenant: ${tenantId}`);
 
         return this.excludePassword(archivedAdmin);
     }

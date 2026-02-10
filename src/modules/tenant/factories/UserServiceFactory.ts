@@ -43,3 +43,6 @@ export const resetUserFactory = (): void => {
     _userRepository = null;
     _useInMemory = true;
 };
+
+// Alias for consistency with other modules
+export const resetFactory = resetUserFactory;
