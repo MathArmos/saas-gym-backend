@@ -1,25 +1,28 @@
-import { Request, Response } from 'express';
+import { Response } from 'express';
+import { AuthenticatedRequest } from '../../../middlewares/roleMiddleware';
 import { CreateMemberSchema, UpdateMemberSchema } from './schemas/MemberSchema';
 import { getMemberService } from '../factories/MemberServiceFactory';
 import { ErrorHandler } from '../../../shared/errors';
 
 class MemberController {
 
-    createMember = async (req: Request, res: Response) => {
+    createMember = async (req: AuthenticatedRequest, res: Response) => {
         try {
+            const userTenantId = req.user?.tenantId;
+
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant nao identificado' });
+            }
 
             await CreateMemberSchema.validate(req.body);
 
-            // tenantGatewayApiKey pode vir do header ou de outro lugar
-            const tenantGatewayApiKey = req.headers['x-gateway-api-key'] as string | undefined;
-
             const memberService = getMemberService();
-            const result = await memberService.createMember(req.body, tenantGatewayApiKey);
+            const result = await memberService.createMember(req.body, undefined);
 
+            console.log(`[SECURITY] Member created: ${result.id} by user ${req.user?.id} in tenant ${userTenantId}`);
 
             return res.status(201).json(result);
         } catch (err: any) {
-
             if (err.name === 'ValidationError') {
                 return res.status(400).json({
                     error: err.message,
@@ -30,16 +33,16 @@ class MemberController {
         }
     }
 
-    getAllMembers = async (req: Request, res: Response) => {
+    getAllMembers = async (req: AuthenticatedRequest, res: Response) => {
         try {
-            const { tenantId } = req.query;
+            const userTenantId = req.user?.tenantId;
 
-            if (!tenantId || typeof tenantId !== 'string') {
-                return res.status(400).json({ error: 'tenantId e obrigatorio' });
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant nao identificado' });
             }
 
             const memberService = getMemberService();
-            const result = await memberService.getAllMembers(tenantId);
+            const result = await memberService.getAllMembers(userTenantId);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -47,21 +50,27 @@ class MemberController {
         }
     }
 
-    getMemberById = async (req: Request, res: Response) => {
+    getMemberById = async (req: AuthenticatedRequest, res: Response) => {
         try {
             const { id } = req.params;
-            const { tenantId } = req.query;
+            const userTenantId = req.user?.tenantId;
 
             if (!id) {
                 return res.status(400).json({ error: 'ID e obrigatorio' });
             }
 
-            if (!tenantId || typeof tenantId !== 'string') {
-                return res.status(400).json({ error: 'tenantId e obrigatorio' });
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant nao identificado' });
             }
 
             const memberService = getMemberService();
-            const result = await memberService.getMemberById(id, tenantId);
+            const result = await memberService.getMemberById(id, userTenantId);
+
+            // IDOR Protection: Service already validates tenantId, but return 404 if not found
+            if (!result) {
+                console.warn(`[SECURITY] IDOR attempt: User ${req.user?.id} tried to access member ${id} from different tenant`);
+                return res.status(404).json({ error: 'Nao encontrado' });
+            }
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -69,23 +78,31 @@ class MemberController {
         }
     }
 
-    updateMember = async (req: Request, res: Response) => {
+    updateMember = async (req: AuthenticatedRequest, res: Response) => {
         try {
             const { id } = req.params;
-            const { tenantId } = req.query;
+            const userTenantId = req.user?.tenantId;
 
             if (!id) {
                 return res.status(400).json({ error: 'ID e obrigatorio' });
             }
 
-            if (!tenantId || typeof tenantId !== 'string') {
-                return res.status(400).json({ error: 'tenantId e obrigatorio' });
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant nao identificado' });
             }
 
             await UpdateMemberSchema.validate(req.body, { strict: true });
 
             const memberService = getMemberService();
-            const result = await memberService.updateMember(id, tenantId, req.body);
+            const result = await memberService.updateMember(id, userTenantId, req.body);
+
+            // IDOR Protection: If service returns null/undefined, member doesn't exist or belongs to different tenant
+            if (!result) {
+                console.warn(`[SECURITY] IDOR attempt: User ${req.user?.id} tried to update member ${id} from different tenant`);
+                return res.status(404).json({ error: 'Nao encontrado' });
+            }
+
+            console.log(`[SECURITY] Member updated: ${id} by user ${req.user?.id} in tenant ${userTenantId}`);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -99,21 +116,29 @@ class MemberController {
         }
     }
 
-    cancelMember = async (req: Request, res: Response) => {
+    cancelMember = async (req: AuthenticatedRequest, res: Response) => {
         try {
             const { id } = req.params;
-            const { tenantId } = req.query;
+            const userTenantId = req.user?.tenantId;
 
             if (!id) {
                 return res.status(400).json({ error: 'ID e obrigatorio' });
             }
 
-            if (!tenantId || typeof tenantId !== 'string') {
-                return res.status(400).json({ error: 'tenantId e obrigatorio' });
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant nao identificado' });
             }
 
             const memberService = getMemberService();
-            const result = await memberService.cancelMember(id, tenantId);
+            const result = await memberService.cancelMember(id, userTenantId);
+
+            // IDOR Protection: If service returns null/undefined, member doesn't exist or belongs to different tenant
+            if (!result) {
+                console.warn(`[SECURITY] IDOR attempt: User ${req.user?.id} tried to cancel member ${id} from different tenant`);
+                return res.status(404).json({ error: 'Nao encontrado' });
+            }
+
+            console.log(`[SECURITY] Member cancelled: ${id} by user ${req.user?.id} in tenant ${userTenantId}`);
 
             return res.status(200).json(result);
         } catch (err: any) {

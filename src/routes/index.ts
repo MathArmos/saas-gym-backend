@@ -228,11 +228,11 @@ routes.put('/api/tenant/users/:id', mutationRateLimiter, authMiddleware, roleMid
 routes.patch('/api/tenant/users/:id/archive', mutationRateLimiter, authMiddleware, roleMiddleware(['ADMIN']), userController.archiveUser);
 
 // === Member (Tenant)
-routes.post('/api/tenant/members', memberController.createMember);
-routes.get('/api/tenant/members', memberController.getAllMembers);
-routes.get('/api/tenant/members/:id', memberController.getMemberById);
-routes.put('/api/tenant/members/:id', memberController.updateMember);
-routes.delete('/api/tenant/members/:id/cancel', memberController.cancelMember);
+routes.post('/api/tenant/members', creationRateLimiter, authMiddleware, roleMiddleware(['ADMIN']), memberController.createMember);
+routes.get('/api/tenant/members', readRateLimiter, authMiddleware, roleMiddleware(['ADMIN']), memberController.getAllMembers);
+routes.get('/api/tenant/members/:id', readRateLimiter, authMiddleware, roleMiddleware(['ADMIN']), memberController.getMemberById);
+routes.put('/api/tenant/members/:id', mutationRateLimiter, authMiddleware, roleMiddleware(['ADMIN']), memberController.updateMember);
+routes.delete('/api/tenant/members/:id/cancel', mutationRateLimiter, authMiddleware, roleMiddleware(['ADMIN']), memberController.cancelMember);
 
 // === Gateway Config (Tenant)
 routes.post('/api/tenant/gateway/connect', gatewayConfigController.connectGateway);

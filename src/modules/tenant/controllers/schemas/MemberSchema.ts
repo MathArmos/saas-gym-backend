@@ -33,7 +33,7 @@ export const CreateMemberSchema = object({
         .optional(),
     phone: string().required('Telefone e obrigatorio'),
     mobilePhone: string().optional(),
-    email: string().email('Email invalido').required('Email e obrigatorio'),
+    email: string().email('Email invalido').trim().lowercase().required('Email e obrigatorio'),
     planId: string().uuid('ID do plano invalido').required('Plano e obrigatorio'),
     paymentMethod: string()
         .oneOf(['PIX', 'CREDIT_CARD', 'DEBIT_ACCOUNT', 'BOLETO'], 'Metodo de pagamento invalido')
@@ -89,7 +89,7 @@ export const UpdateMemberSchema = object({
         .optional(),
     phone: string().optional(),
     mobilePhone: string().optional(),
-    email: string().email('Email invalido').optional(),
+    email: string().email('Email invalido').trim().lowercase().optional(),
     planId: string().uuid('ID do plano invalido').optional(),
     paymentMethod: string()
         .oneOf(['PIX', 'CREDIT_CARD', 'DEBIT_ACCOUNT', 'BOLETO'], 'Metodo de pagamento invalido')
