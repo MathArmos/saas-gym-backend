@@ -234,13 +234,13 @@ routes.put('/api/tenant/members/:id', mutationRateLimiter, authMiddleware, roleM
 routes.delete('/api/tenant/members/:id/cancel', mutationRateLimiter, authMiddleware, roleMiddleware(['ADMIN']), memberController.cancelMember);
 
 // === Gateway Config (Tenant)
-routes.post('/api/tenant/gateway/connect', gatewayConfigController.connectGateway);
-routes.get('/api/tenant/gateway', gatewayConfigController.getGatewayConfig);
-routes.put('/api/tenant/gateway', gatewayConfigController.updateGatewayConfig);
-routes.post('/api/tenant/gateway/revalidate', gatewayConfigController.revalidateGateway);
-routes.delete('/api/tenant/gateway', gatewayConfigController.disconnectGateway);
-routes.get('/api/tenant/gateway/providers', gatewayConfigController.getAvailableProviders);
-routes.get('/api/tenant/gateway/status', gatewayConfigController.checkGatewayStatus);
+routes.post('/api/tenant/gateway/connect', creationRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, gatewayConfigController.connectGateway);
+routes.get('/api/tenant/gateway', readRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, gatewayConfigController.getGatewayConfig);
+routes.put('/api/tenant/gateway', mutationRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, gatewayConfigController.updateGatewayConfig);
+routes.post('/api/tenant/gateway/revalidate', mutationRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, gatewayConfigController.revalidateGateway);
+routes.delete('/api/tenant/gateway', mutationRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, gatewayConfigController.disconnectGateway);
+routes.get('/api/tenant/gateway/providers', readRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), gatewayConfigController.getAvailableProviders);
+routes.get('/api/tenant/gateway/status', readRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, gatewayConfigController.checkGatewayStatus);
 
 // === Payment (Tenant)
 routes.post('/api/tenant/payments', creationRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, paymentController.createPayment);
@@ -253,15 +253,15 @@ routes.patch('/api/tenant/payments/:id/cancel', mutationRateLimiter, authMiddlew
 routes.post('/api/tenant/payments/:id/resend-notification', mutationRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, paymentController.resendNotification);
 
 // === Dashboard (Tenant)
-routes.get('/api/tenant/dashboard/summary', dashboardRateLimiter, dashboardController.getSummary);
-routes.get('/api/tenant/dashboard/charts', dashboardRateLimiter, dashboardController.getCharts);
+routes.get('/api/tenant/dashboard/summary', dashboardRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, dashboardController.getSummary);
+routes.get('/api/tenant/dashboard/charts', dashboardRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, dashboardController.getCharts);
 
 // === Goals (Tenant)
-routes.post('/api/tenant/dashboard/goals', creationRateLimiter, tenantGoalController.createGoal);
-routes.get('/api/tenant/dashboard/goals', readRateLimiter, tenantGoalController.getAllGoals);
-routes.get('/api/tenant/dashboard/goals/:id', readRateLimiter, tenantGoalController.getGoalById);
-routes.put('/api/tenant/dashboard/goals/:id', mutationRateLimiter, tenantGoalController.updateGoal);
-routes.delete('/api/tenant/dashboard/goals/:id', mutationRateLimiter, tenantGoalController.deleteGoal);
+routes.post('/api/tenant/dashboard/goals', creationRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, tenantGoalController.createGoal);
+routes.get('/api/tenant/dashboard/goals', readRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, tenantGoalController.getAllGoals);
+routes.get('/api/tenant/dashboard/goals/:id', readRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, tenantGoalController.getGoalById);
+routes.put('/api/tenant/dashboard/goals/:id', mutationRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, tenantGoalController.updateGoal);
+routes.delete('/api/tenant/dashboard/goals/:id', mutationRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, tenantGoalController.deleteGoal);
 
 // === Wellhub Webhook (Public - no auth)
 routes.post('/api/webhooks/wellhub/checkin', wellhubController.handleWebhookCheckin);

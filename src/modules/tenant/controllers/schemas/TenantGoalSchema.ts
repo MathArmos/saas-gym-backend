@@ -1,7 +1,6 @@
-import { string, object, number, InferType } from 'yup';
+import { object, number, InferType } from 'yup';
 
 export const CreateTenantGoalSchema = object({
-    tenantId: string().uuid('ID do tenant invalido').required('Tenant ID e obrigatorio'),
     year: number()
         .integer('Ano deve ser um numero inteiro')
         .min(2020, 'Ano deve ser maior ou igual a 2020')

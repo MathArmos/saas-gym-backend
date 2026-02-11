@@ -3,7 +3,6 @@ import { string, object, number, InferType } from 'yup';
 const periodRegex = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 export const DashboardSummaryQuerySchema = object({
-    tenantId: string().uuid('ID do tenant invalido').required('Tenant ID e obrigatorio'),
     year: number()
         .integer('Ano deve ser um numero inteiro')
         .min(2020, 'Ano deve ser maior ou igual a 2020')
@@ -19,7 +18,6 @@ export const DashboardSummaryQuerySchema = object({
 }).noUnknown(true, 'Campos desconhecidos nao sao permitidos');
 
 export const DashboardChartsQuerySchema = object({
-    tenantId: string().uuid('ID do tenant invalido').required('Tenant ID e obrigatorio'),
     startDate: string()
         .matches(periodRegex, 'Data inicial deve estar no formato YYYY-MM')
         .optional(),

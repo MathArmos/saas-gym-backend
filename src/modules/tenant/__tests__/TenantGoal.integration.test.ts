@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
 import request from 'supertest';
 import app from '../../../app.js';
+import jwt from 'jsonwebtoken';
 
 import {
     setTenantGoalRepository,
@@ -13,14 +13,28 @@ describe('TenantGoal Integration Tests', () => {
     const BASE_URL = '/api/tenant/dashboard/goals';
     const TEST_TENANT_ID = '550e8400-e29b-41d4-a716-446655440000';
     const OTHER_TENANT_ID = '660e8400-e29b-41d4-a716-446655440001';
+    const ADMIN_USER_ID = '990e8400-e29b-41d4-a716-446655440004';
     let createdGoalId: string;
 
     let tenantGoalRepository: InMemoryTenantGoalRepository;
 
     const currentYear = new Date().getFullYear();
 
+    // Auth token for ADMIN with TEST_TENANT_ID
+    const adminToken = jwt.sign(
+        { sub: ADMIN_USER_ID, email: 'admin@test.com', role: 'ADMIN', tenantId: TEST_TENANT_ID },
+        process.env.JWT_SECRET || 'default-secret',
+        { expiresIn: '1h' }
+    );
+
+    // Auth token for ADMIN with OTHER_TENANT_ID
+    const otherTenantToken = jwt.sign(
+        { sub: 'other-admin-id', email: 'other@test.com', role: 'ADMIN', tenantId: OTHER_TENANT_ID },
+        process.env.JWT_SECRET || 'default-secret',
+        { expiresIn: '1h' }
+    );
+
     const validGoal = {
-        tenantId: TEST_TENANT_ID,
         year: currentYear,
         month: 6,
         revenueCents: 1500000,
@@ -47,11 +61,12 @@ describe('TenantGoal Integration Tests', () => {
         it('should create a new goal with valid data', async () => {
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send(validGoal);
 
             expect(response.status).toBe(201);
             expect(response.body).toHaveProperty('id');
-            expect(response.body.tenantId).toBe(validGoal.tenantId);
+            expect(response.body.tenantId).toBe(TEST_TENANT_ID);
             expect(response.body.year).toBe(validGoal.year);
             expect(response.body.month).toBe(validGoal.month);
             expect(response.body.revenueCents).toBe(validGoal.revenueCents);
@@ -62,7 +77,6 @@ describe('TenantGoal Integration Tests', () => {
 
         it('should create a goal without membersCount', async () => {
             const goalWithoutMembers = {
-                tenantId: TEST_TENANT_ID,
                 year: currentYear,
                 month: 7,
                 revenueCents: 2000000
@@ -70,6 +84,7 @@ describe('TenantGoal Integration Tests', () => {
 
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send(goalWithoutMembers);
 
             expect(response.status).toBe(201);
@@ -77,10 +92,14 @@ describe('TenantGoal Integration Tests', () => {
         });
 
         it('should return 409 when goal already exists for month/year', async () => {
-            await request(app).post(BASE_URL).send(validGoal);
+            await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
+                .send(validGoal);
 
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send(validGoal);
 
             expect(response.status).toBe(409);
@@ -91,6 +110,7 @@ describe('TenantGoal Integration Tests', () => {
         it('should return 400 when month is invalid (< 1)', async () => {
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send({ ...validGoal, month: 0 });
 
             expect(response.status).toBe(400);
@@ -100,6 +120,7 @@ describe('TenantGoal Integration Tests', () => {
         it('should return 400 when month is invalid (> 12)', async () => {
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send({ ...validGoal, month: 13 });
 
             expect(response.status).toBe(400);
@@ -109,6 +130,7 @@ describe('TenantGoal Integration Tests', () => {
         it('should return 400 when revenueCents is zero or negative', async () => {
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send({ ...validGoal, revenueCents: 0 });
 
             expect(response.status).toBe(400);
@@ -118,28 +140,37 @@ describe('TenantGoal Integration Tests', () => {
         it('should return 400 when required fields are missing', async () => {
             const response = await request(app)
                 .post(BASE_URL)
-                .send({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${adminToken}`)
+                .send({});
 
             expect(response.status).toBe(400);
             expect(response.body).toHaveProperty('error');
         });
 
         it('should allow creating goal for different tenant with same month/year', async () => {
-            await request(app).post(BASE_URL).send(validGoal);
+            await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
+                .send(validGoal);
 
             const response = await request(app)
                 .post(BASE_URL)
-                .send({ ...validGoal, tenantId: OTHER_TENANT_ID });
+                .set('Authorization', `Bearer ${otherTenantToken}`)
+                .send(validGoal);
 
             expect(response.status).toBe(201);
             expect(response.body.tenantId).toBe(OTHER_TENANT_ID);
         });
 
         it('should allow creating goal for same tenant with different month', async () => {
-            await request(app).post(BASE_URL).send(validGoal);
+            await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
+                .send(validGoal);
 
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send({ ...validGoal, month: validGoal.month + 1 });
 
             expect(response.status).toBe(201);
@@ -152,14 +183,20 @@ describe('TenantGoal Integration Tests', () => {
     // =========================================================================
     describe('GET /api/tenant/dashboard/goals', () => {
         beforeEach(async () => {
-            await request(app).post(BASE_URL).send(validGoal);
-            await request(app).post(BASE_URL).send({ ...validGoal, month: 7 });
+            await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
+                .send(validGoal);
+            await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
+                .send({ ...validGoal, month: 7 });
         });
 
         it('should return list of goals for tenant', async () => {
             const response = await request(app)
                 .get(BASE_URL)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${adminToken}`);
 
             expect(response.status).toBe(200);
             expect(Array.isArray(response.body)).toBe(true);
@@ -169,7 +206,7 @@ describe('TenantGoal Integration Tests', () => {
         it('should return goals sorted by year/month descending', async () => {
             const response = await request(app)
                 .get(BASE_URL)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${adminToken}`);
 
             expect(response.status).toBe(200);
             expect(response.body[0].month).toBe(7);
@@ -177,32 +214,30 @@ describe('TenantGoal Integration Tests', () => {
         });
 
         it('should return empty array when no goals exist for tenant', async () => {
+            const noGoalsTenantToken = jwt.sign(
+                { sub: 'no-goals-id', email: 'nogoals@test.com', role: 'ADMIN', tenantId: '770e8400-e29b-41d4-a716-446655440002' },
+                process.env.JWT_SECRET || 'default-secret',
+                { expiresIn: '1h' }
+            );
+
             const response = await request(app)
                 .get(BASE_URL)
-                .query({ tenantId: '770e8400-e29b-41d4-a716-446655440002' });
+                .set('Authorization', `Bearer ${noGoalsTenantToken}`);
 
             expect(response.status).toBe(200);
             expect(Array.isArray(response.body)).toBe(true);
             expect(response.body.length).toBe(0);
         });
 
-        it('should return 400 when tenantId is not provided', async () => {
-            const response = await request(app).get(BASE_URL);
-
-            expect(response.status).toBe(400);
-            expect(response.body).toHaveProperty('error');
-        });
-
         it('should not return goals from other tenants', async () => {
-            await request(app).post(BASE_URL).send({
-                ...validGoal,
-                tenantId: OTHER_TENANT_ID,
-                month: 8
-            });
+            await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${otherTenantToken}`)
+                .send({ ...validGoal, month: 8 });
 
             const response = await request(app)
                 .get(BASE_URL)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${adminToken}`);
 
             expect(response.status).toBe(200);
             expect(response.body.length).toBe(2);
@@ -215,14 +250,17 @@ describe('TenantGoal Integration Tests', () => {
     // =========================================================================
     describe('GET /api/tenant/dashboard/goals/:id', () => {
         beforeEach(async () => {
-            const response = await request(app).post(BASE_URL).send(validGoal);
+            const response = await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
+                .send(validGoal);
             createdGoalId = response.body.id;
         });
 
         it('should return goal by ID', async () => {
             const response = await request(app)
                 .get(`${BASE_URL}/${createdGoalId}`)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${adminToken}`);
 
             expect(response.status).toBe(200);
             expect(response.body.id).toBe(createdGoalId);
@@ -233,7 +271,7 @@ describe('TenantGoal Integration Tests', () => {
             const fakeId = '00000000-0000-0000-0000-000000000000';
             const response = await request(app)
                 .get(`${BASE_URL}/${fakeId}`)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${adminToken}`);
 
             expect(response.status).toBe(404);
             expect(response.body).toHaveProperty('error');
@@ -242,17 +280,9 @@ describe('TenantGoal Integration Tests', () => {
         it('should return 404 when goal belongs to different tenant', async () => {
             const response = await request(app)
                 .get(`${BASE_URL}/${createdGoalId}`)
-                .query({ tenantId: OTHER_TENANT_ID });
+                .set('Authorization', `Bearer ${otherTenantToken}`);
 
             expect(response.status).toBe(404);
-            expect(response.body).toHaveProperty('error');
-        });
-
-        it('should return 400 when tenantId is not provided', async () => {
-            const response = await request(app)
-                .get(`${BASE_URL}/${createdGoalId}`);
-
-            expect(response.status).toBe(400);
             expect(response.body).toHaveProperty('error');
         });
     });
@@ -262,7 +292,10 @@ describe('TenantGoal Integration Tests', () => {
     // =========================================================================
     describe('PUT /api/tenant/dashboard/goals/:id', () => {
         beforeEach(async () => {
-            const response = await request(app).post(BASE_URL).send(validGoal);
+            const response = await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
+                .send(validGoal);
             createdGoalId = response.body.id;
         });
 
@@ -274,7 +307,7 @@ describe('TenantGoal Integration Tests', () => {
 
             const response = await request(app)
                 .put(`${BASE_URL}/${createdGoalId}`)
-                .query({ tenantId: TEST_TENANT_ID })
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send(updateData);
 
             expect(response.status).toBe(200);
@@ -285,7 +318,7 @@ describe('TenantGoal Integration Tests', () => {
         it('should update only revenueCents', async () => {
             const response = await request(app)
                 .put(`${BASE_URL}/${createdGoalId}`)
-                .query({ tenantId: TEST_TENANT_ID })
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send({ revenueCents: 1800000 });
 
             expect(response.status).toBe(200);
@@ -296,7 +329,7 @@ describe('TenantGoal Integration Tests', () => {
         it('should allow setting membersCount to null', async () => {
             const response = await request(app)
                 .put(`${BASE_URL}/${createdGoalId}`)
-                .query({ tenantId: TEST_TENANT_ID })
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send({ membersCount: null });
 
             expect(response.status).toBe(200);
@@ -307,7 +340,7 @@ describe('TenantGoal Integration Tests', () => {
             const fakeId = '00000000-0000-0000-0000-000000000000';
             const response = await request(app)
                 .put(`${BASE_URL}/${fakeId}`)
-                .query({ tenantId: TEST_TENANT_ID })
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send({ revenueCents: 2000000 });
 
             expect(response.status).toBe(404);
@@ -317,7 +350,7 @@ describe('TenantGoal Integration Tests', () => {
         it('should return 400 when revenueCents is zero or negative', async () => {
             const response = await request(app)
                 .put(`${BASE_URL}/${createdGoalId}`)
-                .query({ tenantId: TEST_TENANT_ID })
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send({ revenueCents: -100 });
 
             expect(response.status).toBe(400);
@@ -327,7 +360,7 @@ describe('TenantGoal Integration Tests', () => {
         it('should return 400 when membersCount is negative', async () => {
             const response = await request(app)
                 .put(`${BASE_URL}/${createdGoalId}`)
-                .query({ tenantId: TEST_TENANT_ID })
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send({ membersCount: -10 });
 
             expect(response.status).toBe(400);
@@ -337,7 +370,7 @@ describe('TenantGoal Integration Tests', () => {
         it('should return 404 when updating goal from different tenant', async () => {
             const response = await request(app)
                 .put(`${BASE_URL}/${createdGoalId}`)
-                .query({ tenantId: OTHER_TENANT_ID })
+                .set('Authorization', `Bearer ${otherTenantToken}`)
                 .send({ revenueCents: 2000000 });
 
             expect(response.status).toBe(404);
@@ -350,21 +383,24 @@ describe('TenantGoal Integration Tests', () => {
     // =========================================================================
     describe('DELETE /api/tenant/dashboard/goals/:id', () => {
         beforeEach(async () => {
-            const response = await request(app).post(BASE_URL).send(validGoal);
+            const response = await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
+                .send(validGoal);
             createdGoalId = response.body.id;
         });
 
         it('should delete goal successfully', async () => {
             const response = await request(app)
                 .delete(`${BASE_URL}/${createdGoalId}`)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${adminToken}`);
 
             expect(response.status).toBe(204);
 
             // Verify deletion
             const getResponse = await request(app)
                 .get(`${BASE_URL}/${createdGoalId}`)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${adminToken}`);
 
             expect(getResponse.status).toBe(404);
         });
@@ -373,7 +409,7 @@ describe('TenantGoal Integration Tests', () => {
             const fakeId = '00000000-0000-0000-0000-000000000000';
             const response = await request(app)
                 .delete(`${BASE_URL}/${fakeId}`)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${adminToken}`);
 
             expect(response.status).toBe(404);
             expect(response.body).toHaveProperty('error');
@@ -382,17 +418,9 @@ describe('TenantGoal Integration Tests', () => {
         it('should return 404 when deleting goal from different tenant', async () => {
             const response = await request(app)
                 .delete(`${BASE_URL}/${createdGoalId}`)
-                .query({ tenantId: OTHER_TENANT_ID });
+                .set('Authorization', `Bearer ${otherTenantToken}`);
 
             expect(response.status).toBe(404);
-            expect(response.body).toHaveProperty('error');
-        });
-
-        it('should return 400 when tenantId is not provided', async () => {
-            const response = await request(app)
-                .delete(`${BASE_URL}/${createdGoalId}`);
-
-            expect(response.status).toBe(400);
             expect(response.body).toHaveProperty('error');
         });
     });

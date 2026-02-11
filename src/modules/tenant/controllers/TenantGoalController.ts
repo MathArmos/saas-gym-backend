@@ -1,15 +1,29 @@
-import { Request, Response } from 'express';
+import { Response } from 'express';
+import { AuthenticatedRequest } from '../../../middlewares/roleMiddleware';
 import { CreateTenantGoalSchema, UpdateTenantGoalSchema } from './schemas/TenantGoalSchema';
 import { getTenantGoalService } from '../factories/TenantGoalServiceFactory';
 import { ErrorHandler } from '../../../shared/errors';
 
 class TenantGoalController {
 
-    async createGoal(req: Request, res: Response) {
+    createGoal = async (req: AuthenticatedRequest, res: Response) => {
         try {
+            const userTenantId = req.user?.tenantId;
+
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant nao identificado' });
+            }
+
             await CreateTenantGoalSchema.validate(req.body);
 
-            const result = await getTenantGoalService().createGoal(req.body);
+            const goalData = {
+                ...req.body,
+                tenantId: userTenantId,
+            };
+
+            const result = await getTenantGoalService().createGoal(goalData);
+
+            console.warn(`[SECURITY] Goal created: ${result.id} by user ${req.user?.id} for tenant ${userTenantId}`);
 
             return res.status(201).json(result);
         } catch (err: any) {
@@ -23,15 +37,15 @@ class TenantGoalController {
         }
     }
 
-    async getAllGoals(req: Request, res: Response) {
+    getAllGoals = async (req: AuthenticatedRequest, res: Response) => {
         try {
-            const { tenantId } = req.query;
+            const userTenantId = req.user?.tenantId;
 
-            if (!tenantId || typeof tenantId !== 'string') {
-                return res.status(400).json({ error: 'tenantId e obrigatorio' });
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant nao identificado' });
             }
 
-            const result = await getTenantGoalService().getAllGoals(tenantId);
+            const result = await getTenantGoalService().getAllGoals(userTenantId);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -39,20 +53,20 @@ class TenantGoalController {
         }
     }
 
-    async getGoalById(req: Request, res: Response) {
+    getGoalById = async (req: AuthenticatedRequest, res: Response) => {
         try {
             const { id } = req.params;
-            const { tenantId } = req.query;
+            const userTenantId = req.user?.tenantId;
 
             if (!id) {
                 return res.status(400).json({ error: 'ID e obrigatorio' });
             }
 
-            if (!tenantId || typeof tenantId !== 'string') {
-                return res.status(400).json({ error: 'tenantId e obrigatorio' });
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant nao identificado' });
             }
 
-            const result = await getTenantGoalService().getGoalById(id, tenantId);
+            const result = await getTenantGoalService().getGoalById(id, userTenantId);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -60,22 +74,24 @@ class TenantGoalController {
         }
     }
 
-    async updateGoal(req: Request, res: Response) {
+    updateGoal = async (req: AuthenticatedRequest, res: Response) => {
         try {
             const { id } = req.params;
-            const { tenantId } = req.query;
+            const userTenantId = req.user?.tenantId;
 
             if (!id) {
                 return res.status(400).json({ error: 'ID e obrigatorio' });
             }
 
-            if (!tenantId || typeof tenantId !== 'string') {
-                return res.status(400).json({ error: 'tenantId e obrigatorio' });
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant nao identificado' });
             }
 
             await UpdateTenantGoalSchema.validate(req.body, { strict: true });
 
-            const result = await getTenantGoalService().updateGoal(id, tenantId, req.body);
+            const result = await getTenantGoalService().updateGoal(id, userTenantId, req.body);
+
+            console.warn(`[SECURITY] Goal updated: ${id} by user ${req.user?.id} for tenant ${userTenantId}`);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -89,20 +105,22 @@ class TenantGoalController {
         }
     }
 
-    async deleteGoal(req: Request, res: Response) {
+    deleteGoal = async (req: AuthenticatedRequest, res: Response) => {
         try {
             const { id } = req.params;
-            const { tenantId } = req.query;
+            const userTenantId = req.user?.tenantId;
 
             if (!id) {
                 return res.status(400).json({ error: 'ID e obrigatorio' });
             }
 
-            if (!tenantId || typeof tenantId !== 'string') {
-                return res.status(400).json({ error: 'tenantId e obrigatorio' });
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant nao identificado' });
             }
 
-            await getTenantGoalService().deleteGoal(id, tenantId);
+            await getTenantGoalService().deleteGoal(id, userTenantId);
+
+            console.warn(`[SECURITY] Goal deleted: ${id} by user ${req.user?.id} for tenant ${userTenantId}`);
 
             return res.status(204).send();
         } catch (err: any) {
