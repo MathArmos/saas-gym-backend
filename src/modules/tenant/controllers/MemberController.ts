@@ -7,6 +7,10 @@ class MemberController {
 
     createMember = async (req: Request, res: Response) => {
         try {
+            // Capturar IP do cliente automaticamente para pagamento com cartão
+            if (req.body.paymentMethod === 'CREDIT_CARD') {
+                req.body.remoteIp = req.headers['x-forwarded-for'] as string || req.ip;
+            }
 
             await CreateMemberSchema.validate(req.body);
 

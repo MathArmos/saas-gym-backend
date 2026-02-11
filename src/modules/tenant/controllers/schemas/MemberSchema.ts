@@ -58,7 +58,7 @@ export const CreateMemberSchema = object({
             if (!values.remoteIp) {
                 return this.createError({
                     path: 'remoteIp',
-                    message: 'IP do cliente e obrigatorio para pagamento com cartao'
+                    message: 'IP do cliente e obrigatorio para pagamento com cartao (preenchido automaticamente pelo servidor)'
                 });
             }
             if (!values.postalCode) {

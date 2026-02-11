@@ -43,7 +43,6 @@ const paymentController = new PaymentController();
 const tenantGoalController = new TenantGoalController();
 const dashboardController = new DashboardController();
 const wellhubController = new WellhubController();
-
 // ==== Auth Routes (Public)
 routes.post('/api/auth/login', loginRateLimiter, authController.login);
 routes.get('/api/auth/me', authMiddleware, authController.me);
