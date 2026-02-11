@@ -1,6 +1,7 @@
 node_modules
 
 .env
+.claude/settings.local.json
 /src/generated/prisma
 
 # C# / .NET (catraca-bridge)
