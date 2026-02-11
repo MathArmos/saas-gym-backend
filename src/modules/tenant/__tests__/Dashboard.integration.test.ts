@@ -1,4 +1,3 @@
-import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
 import request from 'supertest';
 import app from '../../../app.js';
 
@@ -127,7 +126,7 @@ describe('Dashboard Integration Tests', () => {
             tenantId: TEST_TENANT_ID,
             name: 'Membro 1',
             cpf: '12345678901',
-            birthDate: new Date('1990-01-01'),
+            birthDate: '1990-01-01',
             phone: '11999999999',
             email: 'membro1@test.com',
             planId: planId,
@@ -144,7 +143,7 @@ describe('Dashboard Integration Tests', () => {
             tenantId: TEST_TENANT_ID,
             name: 'Membro 2',
             cpf: '12345678902',
-            birthDate: new Date('1985-05-15'),
+            birthDate: '1985-05-15',
             phone: '11988888888',
             email: 'membro2@test.com',
             planId: planId,
@@ -161,7 +160,7 @@ describe('Dashboard Integration Tests', () => {
             tenantId: TEST_TENANT_ID,
             name: 'Membro 3',
             cpf: '12345678903',
-            birthDate: new Date('1995-10-20'),
+            birthDate: '1995-10-20',
             phone: '11977777777',
             email: 'membro3@test.com',
             planId: planId2,

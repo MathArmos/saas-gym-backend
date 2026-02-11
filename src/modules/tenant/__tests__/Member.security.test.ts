@@ -7,20 +7,15 @@ import { IMemberPaymentGateway } from '../services/MemberService';
 
 // Mock do gateway adapter
 class MockMemberGatewayAdapter implements IMemberPaymentGateway {
-    async createMemberInGateway(memberData: any): Promise<{ gatewayCustomerId: string; gatewaySubscriptionId: string; gatewaySubscriptionStatus: string }> {
+    async createCustomerAndSubscription(
+        member: any,
+        plan: any,
+        gateway: any
+    ): Promise<{ customerId: string; subscriptionId: string }> {
         return {
-            gatewayCustomerId: 'mock-customer-id',
-            gatewaySubscriptionId: 'mock-subscription-id',
-            gatewaySubscriptionStatus: 'ACTIVE'
+            customerId: 'mock-customer-id',
+            subscriptionId: 'mock-subscription-id'
         };
-    }
-
-    async cancelMemberInGateway(gatewaySubscriptionId: string): Promise<void> {
-        // Mock implementation
-    }
-
-    async updateMemberInGateway(gatewayCustomerId: string, memberData: any): Promise<void> {
-        // Mock implementation
     }
 }
 

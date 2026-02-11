@@ -40,29 +40,43 @@ class MockSubscriptionGateway implements ISubscriptionGateway {
     async createSubscription(data: CreateSubscriptionData): Promise<SubscriptionResponse> {
         return {
             id: 'sub_mock_123',
-            customer: data.customerId,
+            customerId: data.customerId,
             billingType: data.billingType,
-            status: 'ACTIVE',
             value: data.value,
             cycle: data.cycle,
-            nextDueDate: new Date().toISOString().split('T')[0]!
+            startDate: data.startDate,
+            status: 'ACTIVE',
+            description: data.description ?? null,
+            externalReference: data.externalReference ?? null
         };
     }
 
     async getSubscription(id: string): Promise<SubscriptionResponse | null> {
         return {
             id,
-            customer: 'cus_mock_123',
+            customerId: 'cus_mock_123',
             billingType: 'CREDIT_CARD',
-            status: 'ACTIVE',
             value: 199,
             cycle: 'MONTHLY',
-            nextDueDate: new Date().toISOString().split('T')[0]!
+            startDate: new Date().toISOString().split('T')[0]!,
+            status: 'ACTIVE',
+            description: null,
+            externalReference: null
         };
     }
 
-    async cancelSubscription(id: string): Promise<void> {
-        return;
+    async cancelSubscription(id: string): Promise<SubscriptionResponse> {
+        return {
+            id,
+            customerId: 'cus_mock_123',
+            billingType: 'CREDIT_CARD',
+            value: 199,
+            cycle: 'MONTHLY',
+            startDate: new Date().toISOString().split('T')[0]!,
+            status: 'CANCELLED',
+            description: null,
+            externalReference: null
+        };
     }
 }
 
