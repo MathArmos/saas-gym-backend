@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { AuthenticatedRequest } from '../../../middlewares/roleMiddleware';
 import { CreateUserSchema, UpdateUserSchema } from './schemas/UserSchema';
+import { CreateUserInput, UpdateUserInput } from '../models/User';
 import { getUserService } from '../factories/UserServiceFactory';
 import { ErrorHandler } from '../../../shared/errors';
 
@@ -32,7 +33,7 @@ class UserController {
                 tenantId: userTenantId
             };
 
-            const result = await getUserService().createUser(userData);
+            const result = await getUserService().createUser(userData as CreateUserInput);
 
             console.log(`[SECURITY] User created: ${result.id} in tenant ${userTenantId} by admin ${req.user?.id}`);
             return res.status(201).json(result);
@@ -111,7 +112,7 @@ class UserController {
 
             const validatedData = await UpdateUserSchema.validate(req.body);
 
-            const result = await getUserService().updateUser(id, userTenantId, validatedData);
+            const result = await getUserService().updateUser(id, userTenantId, validatedData as UpdateUserInput);
 
             console.log(`[SECURITY] User updated: ${id} in tenant ${userTenantId} by admin ${req.user?.id}`);
             return res.status(200).json(result);

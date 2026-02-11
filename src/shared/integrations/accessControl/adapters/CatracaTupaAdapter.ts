@@ -73,7 +73,7 @@ export class CatracaTupaAdapter implements IAccessControlDevice {
       deviceId: result.deviceId,
       status: result.status,
       message: result.message,
-    };
+    } as ConnectionResult;
   }
 
   /**
@@ -103,7 +103,7 @@ export class CatracaTupaAdapter implements IAccessControlDevice {
       port: tupaStatus.port,
       status: tupaStatus.status,
       lastHeartbeat: tupaStatus.lastHeartbeat ? new Date(tupaStatus.lastHeartbeat) : undefined,
-    };
+    } as DeviceStatus;
   }
 
   /**
@@ -119,7 +119,7 @@ export class CatracaTupaAdapter implements IAccessControlDevice {
       validFrom: member.validFrom?.toISOString(),
       validUntil: member.validUntil?.toISOString(),
       biometryRegistered: true, // Always true for Tupã MVP
-    }));
+    })) as UsuarioCatraca[];
 
     // Call C# Bridge
     const result = await this.tupaClient.syncUsuarios({
@@ -144,7 +144,7 @@ export class CatracaTupaAdapter implements IAccessControlDevice {
    */
   async respondAccessRequest(request: AccessResponseRequest): Promise<void> {
     // Transform generic request to Tupã request
-    const tupaRequest: ResponderSolicitacaoRequest = {
+    const tupaRequest = {
       deviceId: request.deviceId,
       action: request.action,
       requireBiometry: request.requireBiometry,
@@ -155,7 +155,7 @@ export class CatracaTupaAdapter implements IAccessControlDevice {
           }
         : undefined,
       releaseTime: request.releaseTime,
-    };
+    } as ResponderSolicitacaoRequest;
 
     // Call C# Bridge
     await this.tupaClient.responderSolicitacao(tupaRequest);
@@ -169,7 +169,7 @@ export class CatracaTupaAdapter implements IAccessControlDevice {
     // Listen to Tupã-specific SignalR event
     this.eventListener.on<TupaAccessEvent>('OnSolicitarAcesso', (tupaEvent) => {
       // Transform Tupã event to generic event
-      const genericEvent: AccessRequestEvent = {
+      const genericEvent = {
         deviceId: tupaEvent.deviceId,
         serialNumber: tupaEvent.serialCatraca, // TUPÃ → GENERIC
         timestamp: new Date(tupaEvent.timestamp),
@@ -177,7 +177,7 @@ export class CatracaTupaAdapter implements IAccessControlDevice {
         operation: tupaEvent.operation,
         masterCard: tupaEvent.masterCard,
         biometryTemplate: tupaEvent.biometryTemplate,
-      };
+      } as AccessRequestEvent;
 
       // Call the generic handler
       handler(genericEvent);

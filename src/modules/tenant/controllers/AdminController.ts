@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { AuthenticatedRequest } from '../../../middlewares/roleMiddleware';
 import { CreateAdminSchema, UpdateAdminSchema } from './schemas/AdminSchema';
+import { CreateAdminData, UpdateAdminData } from '../models/Admin';
 import { getAdminService } from '../factories/AdminServiceFactory';
 import { ErrorHandler } from '../../../shared/errors';
 
@@ -28,7 +29,7 @@ class AdminController {
                 tenantId: userTenantId
             };
 
-            const result = await getAdminService().createAdmin(adminData);
+            const result = await getAdminService().createAdmin(adminData as CreateAdminData);
 
             return res.status(201).json(result);
         } catch (err: any) {
@@ -103,7 +104,7 @@ class AdminController {
             const validatedData = await UpdateAdminSchema.validate(req.body);
 
             // IDOR Protection: Use tenantId from authenticated user
-            const result = await getAdminService().updateAdmin(id, userTenantId, validatedData);
+            const result = await getAdminService().updateAdmin(id, userTenantId, validatedData as UpdateAdminData);
 
             return res.status(200).json(result);
         } catch (err: any) {

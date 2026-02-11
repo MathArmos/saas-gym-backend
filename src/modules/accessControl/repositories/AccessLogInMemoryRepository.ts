@@ -104,9 +104,9 @@ export class AccessLogInMemoryRepository implements IAccessLogRepository {
     this.logs[index] = {
       ...this.logs[index],
       ...data,
-    };
+    } as AccessLog;
 
-    return this.logs[index];
+    return this.logs[index]!;
   }
 
   async delete(id: string, tenantId: string): Promise<void> {
