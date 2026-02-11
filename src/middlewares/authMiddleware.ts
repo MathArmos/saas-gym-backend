@@ -13,7 +13,13 @@ export const authMiddleware = (req: Request, res: Response, next: NextFunction) 
         const token = authHeader.substring(7);
         const decoded = authService.verifyToken(token);
 
-        (req as any).user = decoded;
+        (req as any).user = {
+            id: decoded.sub,
+            email: decoded.email,
+            role: decoded.role,
+            userType: decoded.userType,
+            tenantId: decoded.tenantId,
+        };
         next();
     } catch (err: any) {
         return ErrorHandler.handle(err, res);

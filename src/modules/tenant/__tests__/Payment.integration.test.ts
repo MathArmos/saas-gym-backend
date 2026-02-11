@@ -1,5 +1,6 @@
 import request from 'supertest';
 import app from '../../../app.js';
+import jwt from 'jsonwebtoken';
 
 import {
     setPaymentRepository,
@@ -21,6 +22,20 @@ describe('Payment (Tenant) Integration Tests', () => {
 
     let paymentRepository: InMemoryPaymentRepository;
 
+    // Auth token for ADMIN with TEST_TENANT_ID
+    const adminToken = jwt.sign(
+        { id: ADMIN_USER_ID, email: 'admin@test.com', role: 'ADMIN', tenantId: TEST_TENANT_ID },
+        process.env.JWT_SECRET || 'test-secret',
+        { expiresIn: '1h' }
+    );
+
+    // Auth token for ADMIN with OTHER_TENANT_ID
+    const otherTenantToken = jwt.sign(
+        { id: 'other-admin-id', email: 'other@test.com', role: 'ADMIN', tenantId: OTHER_TENANT_ID },
+        process.env.JWT_SECRET || 'test-secret',
+        { expiresIn: '1h' }
+    );
+
     // Helper to get future date
     const getFutureDate = (daysAhead: number = 7): string => {
         const date = new Date();
@@ -36,7 +51,6 @@ describe('Payment (Tenant) Integration Tests', () => {
     };
 
     const validPayment = {
-        tenantId: TEST_TENANT_ID,
         memberId: TEST_MEMBER_ID,
         amountCents: 15000,
         dueDate: getFutureDate(7),
@@ -67,11 +81,12 @@ describe('Payment (Tenant) Integration Tests', () => {
         it('should create a new payment with valid data', async () => {
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send(validPayment);
 
             expect(response.status).toBe(201);
             expect(response.body).toHaveProperty('id');
-            expect(response.body.tenantId).toBe(validPayment.tenantId);
+            expect(response.body.tenantId).toBe(TEST_TENANT_ID);
             expect(response.body.memberId).toBe(validPayment.memberId);
             expect(response.body.amountCents).toBe(validPayment.amountCents);
             expect(response.body.description).toBe(validPayment.description);
@@ -87,6 +102,7 @@ describe('Payment (Tenant) Integration Tests', () => {
 
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send(paymentWithoutDesc);
 
             expect(response.status).toBe(201);
@@ -96,7 +112,8 @@ describe('Payment (Tenant) Integration Tests', () => {
         it('should return 400 when required fields are missing', async () => {
             const response = await request(app)
                 .post(BASE_URL)
-                .send({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${adminToken}`)
+                .send({});
 
             expect(response.status).toBe(400);
             expect(response.body).toHaveProperty('error');
@@ -105,6 +122,7 @@ describe('Payment (Tenant) Integration Tests', () => {
         it('should return 400 when amountCents is zero', async () => {
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send({ ...validPayment, amountCents: 0 });
 
             expect(response.status).toBe(400);
@@ -115,6 +133,7 @@ describe('Payment (Tenant) Integration Tests', () => {
         it('should return 400 when amountCents is negative', async () => {
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send({ ...validPayment, amountCents: -100 });
 
             expect(response.status).toBe(400);
@@ -124,6 +143,7 @@ describe('Payment (Tenant) Integration Tests', () => {
         it('should return 400 when dueDate is in the past', async () => {
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send({ ...validPayment, dueDate: getPastDate(7) });
 
             expect(response.status).toBe(400);
@@ -132,10 +152,14 @@ describe('Payment (Tenant) Integration Tests', () => {
         });
 
         it('should allow creating multiple payments for same member', async () => {
-            await request(app).post(BASE_URL).send(validPayment);
+            await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
+                .send(validPayment);
 
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send({ ...validPayment, description: 'Mensalidade Fevereiro' });
 
             expect(response.status).toBe(201);
@@ -147,13 +171,16 @@ describe('Payment (Tenant) Integration Tests', () => {
     // =========================================================================
     describe('GET /api/tenant/payments', () => {
         beforeEach(async () => {
-            await request(app).post(BASE_URL).send(validPayment);
+            await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
+                .send(validPayment);
         });
 
         it('should return list of payments for tenant', async () => {
             const response = await request(app)
                 .get(BASE_URL)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${adminToken}`);
 
             expect(response.status).toBe(200);
             expect(Array.isArray(response.body)).toBe(true);
@@ -165,35 +192,29 @@ describe('Payment (Tenant) Integration Tests', () => {
         it('should return empty array when no payments exist for tenant', async () => {
             const response = await request(app)
                 .get(BASE_URL)
-                .query({ tenantId: OTHER_TENANT_ID });
+                .set('Authorization', `Bearer ${otherTenantToken}`);
 
             expect(response.status).toBe(200);
             expect(Array.isArray(response.body)).toBe(true);
             expect(response.body.length).toBe(0);
         });
 
-        it('should return 400 when tenantId is not provided', async () => {
-            const response = await request(app).get(BASE_URL);
-
-            expect(response.status).toBe(400);
-            expect(response.body).toHaveProperty('error');
-            expect(response.body.error).toContain('tenantId');
-        });
-
         it('should filter payments by status', async () => {
             // Create and cancel a payment
             const createResponse = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send({ ...validPayment, description: 'Payment to cancel' });
 
             await request(app)
                 .patch(`${BASE_URL}/${createResponse.body.id}/cancel`)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${adminToken}`);
 
             // Filter by PENDING status
             const pendingResponse = await request(app)
                 .get(BASE_URL)
-                .query({ tenantId: TEST_TENANT_ID, status: 'PENDING' });
+                .set('Authorization', `Bearer ${adminToken}`)
+                .query({ status: 'PENDING' });
 
             expect(pendingResponse.status).toBe(200);
             expect(pendingResponse.body.length).toBe(1);
@@ -202,7 +223,8 @@ describe('Payment (Tenant) Integration Tests', () => {
             // Filter by CANCELLED status
             const cancelledResponse = await request(app)
                 .get(BASE_URL)
-                .query({ tenantId: TEST_TENANT_ID, status: 'CANCELLED' });
+                .set('Authorization', `Bearer ${adminToken}`)
+                .query({ status: 'CANCELLED' });
 
             expect(cancelledResponse.status).toBe(200);
             expect(cancelledResponse.body.length).toBe(1);
@@ -211,15 +233,19 @@ describe('Payment (Tenant) Integration Tests', () => {
 
         it('should filter payments by memberId', async () => {
             // Create payment for another member
-            await request(app).post(BASE_URL).send({
-                ...validPayment,
-                memberId: OTHER_MEMBER_ID,
-                description: 'Other member payment'
-            });
+            await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
+                .send({
+                    ...validPayment,
+                    memberId: OTHER_MEMBER_ID,
+                    description: 'Other member payment'
+                });
 
             const response = await request(app)
                 .get(BASE_URL)
-                .query({ tenantId: TEST_TENANT_ID, memberId: TEST_MEMBER_ID });
+                .set('Authorization', `Bearer ${adminToken}`)
+                .query({ memberId: TEST_MEMBER_ID });
 
             expect(response.status).toBe(200);
             expect(response.body.length).toBe(1);
@@ -228,14 +254,14 @@ describe('Payment (Tenant) Integration Tests', () => {
 
         it('should not return payments from other tenants', async () => {
             // Create payment in another tenant
-            await request(app).post(BASE_URL).send({
-                ...validPayment,
-                tenantId: OTHER_TENANT_ID
-            });
+            await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${otherTenantToken}`)
+                .send(validPayment);
 
             const response = await request(app)
                 .get(BASE_URL)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${adminToken}`);
 
             expect(response.status).toBe(200);
             expect(response.body.length).toBe(1);
@@ -248,14 +274,17 @@ describe('Payment (Tenant) Integration Tests', () => {
     // =========================================================================
     describe('GET /api/tenant/payments/:id', () => {
         beforeEach(async () => {
-            const response = await request(app).post(BASE_URL).send(validPayment);
+            const response = await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
+                .send(validPayment);
             createdPaymentId = response.body.id;
         });
 
         it('should return payment by ID', async () => {
             const response = await request(app)
                 .get(`${BASE_URL}/${createdPaymentId}`)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${adminToken}`);
 
             expect(response.status).toBe(200);
             expect(response.body.id).toBe(createdPaymentId);
@@ -266,7 +295,7 @@ describe('Payment (Tenant) Integration Tests', () => {
             const fakeId = '00000000-0000-0000-0000-000000000000';
             const response = await request(app)
                 .get(`${BASE_URL}/${fakeId}`)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${adminToken}`);
 
             expect(response.status).toBe(404);
             expect(response.body).toHaveProperty('error');
@@ -275,17 +304,9 @@ describe('Payment (Tenant) Integration Tests', () => {
         it('should return 404 when payment belongs to different tenant', async () => {
             const response = await request(app)
                 .get(`${BASE_URL}/${createdPaymentId}`)
-                .query({ tenantId: OTHER_TENANT_ID });
+                .set('Authorization', `Bearer ${otherTenantToken}`);
 
             expect(response.status).toBe(404);
-            expect(response.body).toHaveProperty('error');
-        });
-
-        it('should return 400 when tenantId is not provided', async () => {
-            const response = await request(app)
-                .get(`${BASE_URL}/${createdPaymentId}`);
-
-            expect(response.status).toBe(400);
             expect(response.body).toHaveProperty('error');
         });
     });
@@ -296,17 +317,23 @@ describe('Payment (Tenant) Integration Tests', () => {
     describe('GET /api/tenant/payments/member/:memberId', () => {
         beforeEach(async () => {
             // Create multiple payments for same member
-            await request(app).post(BASE_URL).send(validPayment);
-            await request(app).post(BASE_URL).send({
-                ...validPayment,
-                description: 'Second payment'
-            });
+            await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
+                .send(validPayment);
+            await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
+                .send({
+                    ...validPayment,
+                    description: 'Second payment'
+                });
         });
 
         it('should return all payments for a member', async () => {
             const response = await request(app)
                 .get(`${BASE_URL}/member/${TEST_MEMBER_ID}`)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${adminToken}`);
 
             expect(response.status).toBe(200);
             expect(Array.isArray(response.body)).toBe(true);
@@ -319,19 +346,11 @@ describe('Payment (Tenant) Integration Tests', () => {
         it('should return empty array when member has no payments', async () => {
             const response = await request(app)
                 .get(`${BASE_URL}/member/${OTHER_MEMBER_ID}`)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${adminToken}`);
 
             expect(response.status).toBe(200);
             expect(Array.isArray(response.body)).toBe(true);
             expect(response.body.length).toBe(0);
-        });
-
-        it('should return 400 when tenantId is not provided', async () => {
-            const response = await request(app)
-                .get(`${BASE_URL}/member/${TEST_MEMBER_ID}`);
-
-            expect(response.status).toBe(400);
-            expect(response.body).toHaveProperty('error');
         });
     });
 
@@ -340,7 +359,10 @@ describe('Payment (Tenant) Integration Tests', () => {
     // =========================================================================
     describe('PUT /api/tenant/payments/:id', () => {
         beforeEach(async () => {
-            const response = await request(app).post(BASE_URL).send(validPayment);
+            const response = await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
+                .send(validPayment);
             createdPaymentId = response.body.id;
         });
 
@@ -352,7 +374,7 @@ describe('Payment (Tenant) Integration Tests', () => {
 
             const response = await request(app)
                 .put(`${BASE_URL}/${createdPaymentId}`)
-                .query({ tenantId: TEST_TENANT_ID })
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send(updateData);
 
             expect(response.status).toBe(200);
@@ -364,7 +386,7 @@ describe('Payment (Tenant) Integration Tests', () => {
             const newDueDate = getFutureDate(14);
             const response = await request(app)
                 .put(`${BASE_URL}/${createdPaymentId}`)
-                .query({ tenantId: TEST_TENANT_ID })
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send({ dueDate: newDueDate });
 
             expect(response.status).toBe(200);
@@ -375,7 +397,7 @@ describe('Payment (Tenant) Integration Tests', () => {
             const fakeId = '00000000-0000-0000-0000-000000000000';
             const response = await request(app)
                 .put(`${BASE_URL}/${fakeId}`)
-                .query({ tenantId: TEST_TENANT_ID })
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send({ amountCents: 20000 });
 
             expect(response.status).toBe(404);
@@ -385,7 +407,7 @@ describe('Payment (Tenant) Integration Tests', () => {
         it('should return 400 when updating to zero amountCents', async () => {
             const response = await request(app)
                 .put(`${BASE_URL}/${createdPaymentId}`)
-                .query({ tenantId: TEST_TENANT_ID })
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send({ amountCents: 0 });
 
             expect(response.status).toBe(400);
@@ -396,12 +418,12 @@ describe('Payment (Tenant) Integration Tests', () => {
             // First cancel the payment
             await request(app)
                 .patch(`${BASE_URL}/${createdPaymentId}/cancel`)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${adminToken}`);
 
             // Try to update
             const response = await request(app)
                 .put(`${BASE_URL}/${createdPaymentId}`)
-                .query({ tenantId: TEST_TENANT_ID })
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send({ amountCents: 20000 });
 
             expect(response.status).toBe(409);
@@ -413,13 +435,13 @@ describe('Payment (Tenant) Integration Tests', () => {
             // First mark as paid
             await request(app)
                 .patch(`${BASE_URL}/${createdPaymentId}/mark-paid`)
-                .query({ tenantId: TEST_TENANT_ID })
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send({ markedAsPaidBy: ADMIN_USER_ID });
 
             // Try to update
             const response = await request(app)
                 .put(`${BASE_URL}/${createdPaymentId}`)
-                .query({ tenantId: TEST_TENANT_ID })
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send({ amountCents: 20000 });
 
             expect(response.status).toBe(409);
@@ -433,14 +455,17 @@ describe('Payment (Tenant) Integration Tests', () => {
     // =========================================================================
     describe('PATCH /api/tenant/payments/:id/mark-paid', () => {
         beforeEach(async () => {
-            const response = await request(app).post(BASE_URL).send(validPayment);
+            const response = await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
+                .send(validPayment);
             createdPaymentId = response.body.id;
         });
 
         it('should mark payment as paid', async () => {
             const response = await request(app)
                 .patch(`${BASE_URL}/${createdPaymentId}/mark-paid`)
-                .query({ tenantId: TEST_TENANT_ID })
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send({ markedAsPaidBy: ADMIN_USER_ID });
 
             expect(response.status).toBe(200);
@@ -453,7 +478,7 @@ describe('Payment (Tenant) Integration Tests', () => {
         it('should return 400 when markedAsPaidBy is missing', async () => {
             const response = await request(app)
                 .patch(`${BASE_URL}/${createdPaymentId}/mark-paid`)
-                .query({ tenantId: TEST_TENANT_ID })
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send({});
 
             expect(response.status).toBe(400);
@@ -464,7 +489,7 @@ describe('Payment (Tenant) Integration Tests', () => {
             const fakeId = '00000000-0000-0000-0000-000000000000';
             const response = await request(app)
                 .patch(`${BASE_URL}/${fakeId}/mark-paid`)
-                .query({ tenantId: TEST_TENANT_ID })
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send({ markedAsPaidBy: ADMIN_USER_ID });
 
             expect(response.status).toBe(404);
@@ -475,13 +500,13 @@ describe('Payment (Tenant) Integration Tests', () => {
             // First mark as paid
             await request(app)
                 .patch(`${BASE_URL}/${createdPaymentId}/mark-paid`)
-                .query({ tenantId: TEST_TENANT_ID })
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send({ markedAsPaidBy: ADMIN_USER_ID });
 
             // Try to mark as paid again
             const response = await request(app)
                 .patch(`${BASE_URL}/${createdPaymentId}/mark-paid`)
-                .query({ tenantId: TEST_TENANT_ID })
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send({ markedAsPaidBy: ANOTHER_ADMIN_ID });
 
             expect(response.status).toBe(409);
@@ -493,12 +518,12 @@ describe('Payment (Tenant) Integration Tests', () => {
             // First cancel
             await request(app)
                 .patch(`${BASE_URL}/${createdPaymentId}/cancel`)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${adminToken}`);
 
             // Try to mark as paid
             const response = await request(app)
                 .patch(`${BASE_URL}/${createdPaymentId}/mark-paid`)
-                .query({ tenantId: TEST_TENANT_ID })
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send({ markedAsPaidBy: ADMIN_USER_ID });
 
             expect(response.status).toBe(409);
@@ -512,14 +537,17 @@ describe('Payment (Tenant) Integration Tests', () => {
     // =========================================================================
     describe('PATCH /api/tenant/payments/:id/cancel', () => {
         beforeEach(async () => {
-            const response = await request(app).post(BASE_URL).send(validPayment);
+            const response = await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
+                .send(validPayment);
             createdPaymentId = response.body.id;
         });
 
         it('should cancel the payment', async () => {
             const response = await request(app)
                 .patch(`${BASE_URL}/${createdPaymentId}/cancel`)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${adminToken}`);
 
             expect(response.status).toBe(200);
             expect(response.body.status).toBe('CANCELLED');
@@ -529,7 +557,7 @@ describe('Payment (Tenant) Integration Tests', () => {
             const fakeId = '00000000-0000-0000-0000-000000000000';
             const response = await request(app)
                 .patch(`${BASE_URL}/${fakeId}/cancel`)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${adminToken}`);
 
             expect(response.status).toBe(404);
             expect(response.body).toHaveProperty('error');
@@ -539,12 +567,12 @@ describe('Payment (Tenant) Integration Tests', () => {
             // First cancel
             await request(app)
                 .patch(`${BASE_URL}/${createdPaymentId}/cancel`)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${adminToken}`);
 
             // Try to cancel again
             const response = await request(app)
                 .patch(`${BASE_URL}/${createdPaymentId}/cancel`)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${adminToken}`);
 
             expect(response.status).toBe(409);
             expect(response.body).toHaveProperty('error');
@@ -555,32 +583,30 @@ describe('Payment (Tenant) Integration Tests', () => {
             // First mark as paid
             await request(app)
                 .patch(`${BASE_URL}/${createdPaymentId}/mark-paid`)
-                .query({ tenantId: TEST_TENANT_ID })
+                .set('Authorization', `Bearer ${adminToken}`)
                 .send({ markedAsPaidBy: ADMIN_USER_ID });
 
             // Try to cancel
             const response = await request(app)
                 .patch(`${BASE_URL}/${createdPaymentId}/cancel`)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${adminToken}`);
 
             expect(response.status).toBe(409);
             expect(response.body).toHaveProperty('error');
             expect(response.body.error).toContain('confirmado');
         });
 
-        it('should not return cancelled payment in default list', async () => {
+        it('should still show cancelled payment in list', async () => {
             // Cancel the payment
             await request(app)
                 .patch(`${BASE_URL}/${createdPaymentId}/cancel`)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${adminToken}`);
 
-            // Get all payments (no status filter - should still return cancelled)
+            // Get all payments
             const response = await request(app)
                 .get(BASE_URL)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${adminToken}`);
 
-            // Note: The current implementation returns all payments regardless of status
-            // If you want to hide cancelled by default, the service/repository needs to be updated
             expect(response.status).toBe(200);
             const cancelledPayment = response.body.find(
                 (payment: { id: string }) => payment.id === createdPaymentId
@@ -595,14 +621,17 @@ describe('Payment (Tenant) Integration Tests', () => {
     // =========================================================================
     describe('POST /api/tenant/payments/:id/resend-notification', () => {
         beforeEach(async () => {
-            const response = await request(app).post(BASE_URL).send(validPayment);
+            const response = await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${adminToken}`)
+                .send(validPayment);
             createdPaymentId = response.body.id;
         });
 
         it('should return 400 when payment has no gatewayPaymentId', async () => {
             const response = await request(app)
                 .post(`${BASE_URL}/${createdPaymentId}/resend-notification`)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${adminToken}`);
 
             expect(response.status).toBe(400);
             expect(response.body).toHaveProperty('error');
@@ -613,7 +642,7 @@ describe('Payment (Tenant) Integration Tests', () => {
             const fakeId = '00000000-0000-0000-0000-000000000000';
             const response = await request(app)
                 .post(`${BASE_URL}/${fakeId}/resend-notification`)
-                .query({ tenantId: TEST_TENANT_ID });
+                .set('Authorization', `Bearer ${adminToken}`);
 
             expect(response.status).toBe(404);
             expect(response.body).toHaveProperty('error');

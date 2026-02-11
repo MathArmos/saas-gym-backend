@@ -1,7 +1,6 @@
 import { string, object, number, InferType } from 'yup';
 
 export const CreatePaymentSchema = object({
-    tenantId: string().uuid('ID do tenant invalido').required('Tenant ID e obrigatorio'),
     memberId: string().uuid('ID do membro invalido').required('Member ID e obrigatorio'),
     amountCents: number()
         .integer('Valor deve ser um numero inteiro')

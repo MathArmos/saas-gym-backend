@@ -1,22 +1,31 @@
-import { Request, Response } from 'express';
+import { Response } from 'express';
+import { AuthenticatedRequest } from '../../../middlewares/roleMiddleware';
 import { CreatePaymentSchema, UpdatePaymentSchema, MarkAsPaidSchema } from './schemas/PaymentSchema';
 import { getPaymentService } from '../factories/PaymentServiceFactory';
 import { ErrorHandler } from '../../../shared/errors';
 
 class PaymentController {
 
-    createPayment = async (req: Request, res: Response) => {
+    createPayment = async (req: AuthenticatedRequest, res: Response) => {
         try {
+            const userTenantId = req.user?.tenantId;
+
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant nao identificado' });
+            }
+
             await CreatePaymentSchema.validate(req.body);
 
-            // Converter dueDate de string para Date
             const paymentData = {
                 ...req.body,
+                tenantId: userTenantId,
                 dueDate: new Date(req.body.dueDate)
             };
 
             const paymentService = getPaymentService();
             const result = await paymentService.createPayment(paymentData);
+
+            console.warn(`[SECURITY] Payment created: ${result.id} by user ${req.user?.id} for tenant ${userTenantId}`);
 
             return res.status(201).json(result);
         } catch (err: any) {
@@ -30,13 +39,15 @@ class PaymentController {
         }
     }
 
-    getAllPayments = async (req: Request, res: Response) => {
+    getAllPayments = async (req: AuthenticatedRequest, res: Response) => {
         try {
-            const { tenantId, status, memberId } = req.query;
+            const userTenantId = req.user?.tenantId;
 
-            if (!tenantId || typeof tenantId !== 'string') {
-                return res.status(400).json({ error: 'tenantId e obrigatorio' });
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant nao identificado' });
             }
+
+            const { status, memberId } = req.query;
 
             const filters: any = {};
             if (status && typeof status === 'string') {
@@ -47,7 +58,7 @@ class PaymentController {
             }
 
             const paymentService = getPaymentService();
-            const result = await paymentService.getAllPayments(tenantId, Object.keys(filters).length > 0 ? filters : undefined);
+            const result = await paymentService.getAllPayments(userTenantId, Object.keys(filters).length > 0 ? filters : undefined);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -55,21 +66,21 @@ class PaymentController {
         }
     }
 
-    getPaymentById = async (req: Request, res: Response) => {
+    getPaymentById = async (req: AuthenticatedRequest, res: Response) => {
         try {
             const { id } = req.params;
-            const { tenantId } = req.query;
+            const userTenantId = req.user?.tenantId;
 
             if (!id) {
                 return res.status(400).json({ error: 'ID e obrigatorio' });
             }
 
-            if (!tenantId || typeof tenantId !== 'string') {
-                return res.status(400).json({ error: 'tenantId e obrigatorio' });
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant nao identificado' });
             }
 
             const paymentService = getPaymentService();
-            const result = await paymentService.getPaymentById(id, tenantId);
+            const result = await paymentService.getPaymentById(id, userTenantId);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -77,21 +88,21 @@ class PaymentController {
         }
     }
 
-    getPaymentsByMemberId = async (req: Request, res: Response) => {
+    getPaymentsByMemberId = async (req: AuthenticatedRequest, res: Response) => {
         try {
             const { memberId } = req.params;
-            const { tenantId } = req.query;
+            const userTenantId = req.user?.tenantId;
 
             if (!memberId) {
                 return res.status(400).json({ error: 'Member ID e obrigatorio' });
             }
 
-            if (!tenantId || typeof tenantId !== 'string') {
-                return res.status(400).json({ error: 'tenantId e obrigatorio' });
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant nao identificado' });
             }
 
             const paymentService = getPaymentService();
-            const result = await paymentService.getPaymentsByMemberId(memberId, tenantId);
+            const result = await paymentService.getPaymentsByMemberId(memberId, userTenantId);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -99,29 +110,30 @@ class PaymentController {
         }
     }
 
-    updatePayment = async (req: Request, res: Response) => {
+    updatePayment = async (req: AuthenticatedRequest, res: Response) => {
         try {
             const { id } = req.params;
-            const { tenantId } = req.query;
+            const userTenantId = req.user?.tenantId;
 
             if (!id) {
                 return res.status(400).json({ error: 'ID e obrigatorio' });
             }
 
-            if (!tenantId || typeof tenantId !== 'string') {
-                return res.status(400).json({ error: 'tenantId e obrigatorio' });
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant nao identificado' });
             }
 
             await UpdatePaymentSchema.validate(req.body, { strict: true });
 
-            // Converter dueDate de string para Date se fornecido
             const updateData = {
                 ...req.body,
                 ...(req.body.dueDate && { dueDate: new Date(req.body.dueDate) })
             };
 
             const paymentService = getPaymentService();
-            const result = await paymentService.updatePayment(id, tenantId, updateData);
+            const result = await paymentService.updatePayment(id, userTenantId, updateData);
+
+            console.warn(`[SECURITY] Payment updated: ${id} by user ${req.user?.id} for tenant ${userTenantId}`);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -135,23 +147,25 @@ class PaymentController {
         }
     }
 
-    markAsPaid = async (req: Request, res: Response) => {
+    markAsPaid = async (req: AuthenticatedRequest, res: Response) => {
         try {
             const { id } = req.params;
-            const { tenantId } = req.query;
+            const userTenantId = req.user?.tenantId;
 
             if (!id) {
                 return res.status(400).json({ error: 'ID e obrigatorio' });
             }
 
-            if (!tenantId || typeof tenantId !== 'string') {
-                return res.status(400).json({ error: 'tenantId e obrigatorio' });
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant nao identificado' });
             }
 
             await MarkAsPaidSchema.validate(req.body);
 
             const paymentService = getPaymentService();
-            const result = await paymentService.markAsPaid(id, tenantId, req.body);
+            const result = await paymentService.markAsPaid(id, userTenantId, req.body);
+
+            console.warn(`[SECURITY] Payment marked as paid: ${id} by user ${req.user?.id} for tenant ${userTenantId}`);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -165,21 +179,23 @@ class PaymentController {
         }
     }
 
-    cancelPayment = async (req: Request, res: Response) => {
+    cancelPayment = async (req: AuthenticatedRequest, res: Response) => {
         try {
             const { id } = req.params;
-            const { tenantId } = req.query;
+            const userTenantId = req.user?.tenantId;
 
             if (!id) {
                 return res.status(400).json({ error: 'ID e obrigatorio' });
             }
 
-            if (!tenantId || typeof tenantId !== 'string') {
-                return res.status(400).json({ error: 'tenantId e obrigatorio' });
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant nao identificado' });
             }
 
             const paymentService = getPaymentService();
-            const result = await paymentService.cancelPayment(id, tenantId);
+            const result = await paymentService.cancelPayment(id, userTenantId);
+
+            console.warn(`[SECURITY] Payment cancelled: ${id} by user ${req.user?.id} for tenant ${userTenantId}`);
 
             return res.status(200).json(result);
         } catch (err: any) {
@@ -187,23 +203,24 @@ class PaymentController {
         }
     }
 
-    resendNotification = async (req: Request, res: Response) => {
+    resendNotification = async (req: AuthenticatedRequest, res: Response) => {
         try {
             const { id } = req.params;
-            const { tenantId } = req.query;
+            const userTenantId = req.user?.tenantId;
 
             if (!id) {
                 return res.status(400).json({ error: 'ID e obrigatorio' });
             }
 
-            if (!tenantId || typeof tenantId !== 'string') {
-                return res.status(400).json({ error: 'tenantId e obrigatorio' });
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant nao identificado' });
             }
 
             const paymentService = getPaymentService();
-            const success = await paymentService.resendNotification(id, tenantId);
+            const success = await paymentService.resendNotification(id, userTenantId);
 
             if (success) {
+                console.warn(`[SECURITY] Payment notification resent: ${id} by user ${req.user?.id} for tenant ${userTenantId}`);
                 return res.status(200).json({ message: 'Notificacao reenviada com sucesso' });
             } else {
                 return res.status(500).json({ error: 'Falha ao reenviar notificacao' });
