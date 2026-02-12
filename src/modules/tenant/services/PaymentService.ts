@@ -9,6 +9,9 @@ import {
 } from '../../../shared/integrations/interfaces';
 import PaymentGatewayFactory from '../../../shared/integrations/gateways/PaymentGatewayFactory';
 import { NotFoundError, ConflictError, ValidationError } from '../../../shared/errors';
+import { idempotencyService } from '../../../shared/utils/idempotency';
+import { retryWithBackoff } from '../../../shared/utils/retry';
+import prisma from '../../../database/prisma';
 
 // Interface for member repository
 interface IMemberRepository {
@@ -39,12 +42,15 @@ class PaymentService {
     }
 
     async createPayment(data: CreatePayment): Promise<Payment> {
-        // Validate amountCents
+        if (data.idempotencyKey) {
+            const cached = await idempotencyService.check(data.idempotencyKey);
+            if (cached) return cached;
+        }
+
         if (data.amountCents <= 0) {
             throw new ValidationError('Valor deve ser maior que zero');
         }
 
-        // Validate dueDate is not in the past
         const today = new Date();
         today.setHours(0, 0, 0, 0);
         const dueDate = new Date(data.dueDate);
@@ -54,7 +60,6 @@ class PaymentService {
             throw new ValidationError('Data de vencimento nao pode ser no passado');
         }
 
-        // Verify member exists and get gateway info
         let member: { id: string; gatewayCustomerId?: string | null; paymentMethod: PaymentMethod } | null = null;
         if (this._memberRepository) {
             member = await this._memberRepository.findById(data.memberId, data.tenantId);
@@ -63,42 +68,78 @@ class PaymentService {
             }
         }
 
-        // Try to create payment in gateway
-        let gatewayPaymentId: string | null = null;
-        let gatewayInvoiceUrl: string | null = null;
+        const result = await prisma.$transaction(async (tx) => {
+            const payment = await tx.payment.create({
+                data: {
+                    tenantId: data.tenantId,
+                    memberId: data.memberId,
+                    amountCents: data.amountCents,
+                    dueDate: dueDate,
+                    description: data.description || null,
+                    status: PaymentStatus.PENDING,
+                    retryCount: 0
+                }
+            });
 
-        if (member?.gatewayCustomerId && this._gatewayConfigRepository) {
-            const gatewayConfig = await this._gatewayConfigRepository.findByTenantId(data.tenantId);
+            let gatewayPaymentId: string | null = null;
+            let gatewayInvoiceUrl: string | null = null;
+            let finalStatus: string = PaymentStatus.PENDING;
+            let retryCount = 0;
 
-            if (gatewayConfig && gatewayConfig.isActive) {
-                try {
-                    const gateway = PaymentGatewayFactory.createPaymentOperations({
-                        provider: gatewayConfig.provider,
-                        apiKey: gatewayConfig.apiKey,
-                        environment: gatewayConfig.environment
-                    });
+            if (member?.gatewayCustomerId && this._gatewayConfigRepository) {
+                const gatewayConfig = await this._gatewayConfigRepository.findByTenantId(data.tenantId);
 
-                    const paymentData: CreatePaymentData = {
-                        customerId: member.gatewayCustomerId,
-                        billingType: this.mapPaymentMethodToBillingType(member.paymentMethod),
-                        value: data.amountCents / 100,
-                        dueDate: dueDate.toISOString().split('T')[0]!
-                    };
+                if (gatewayConfig && gatewayConfig.isActive) {
+                    try {
+                        const gateway = PaymentGatewayFactory.createPaymentOperations({
+                            provider: gatewayConfig.provider,
+                            apiKey: gatewayConfig.apiKey,
+                            environment: gatewayConfig.environment
+                        });
 
-                    if (data.description) {
-                        paymentData.description = data.description;
+                        const paymentData: CreatePaymentData = {
+                            customerId: member.gatewayCustomerId,
+                            billingType: this.mapPaymentMethodToBillingType(member.paymentMethod),
+                            value: data.amountCents / 100,
+                            dueDate: dueDate.toISOString().split('T')[0]!
+                        };
+
+                        if (data.description) {
+                            paymentData.description = data.description;
+                        }
+
+                        const gatewayResponse = await retryWithBackoff(
+                            () => gateway.createPayment(paymentData)
+                        );
+
+                        gatewayPaymentId = gatewayResponse.id;
+                        gatewayInvoiceUrl = gatewayResponse.invoiceUrl;
+                    } catch (error) {
+                        console.error('Erro ao criar pagamento no gateway apos retry:', error);
+                        finalStatus = PaymentStatus.GATEWAY_PENDING;
+                        retryCount = 3;
                     }
-
-                    const gatewayResponse = await gateway.createPayment(paymentData);
-                    gatewayPaymentId = gatewayResponse.id;
-                    gatewayInvoiceUrl = gatewayResponse.invoiceUrl;
-                } catch (error) {
-                    console.error('Erro ao criar pagamento no gateway:', error);
                 }
             }
+
+            return await tx.payment.update({
+                where: { id: payment.id },
+                data: {
+                    gatewayPaymentId,
+                    gatewayInvoiceUrl,
+                    status: finalStatus as any,
+                    retryCount,
+                    lastRetryAt: retryCount > 0 ? new Date() : null,
+                    ...(data.idempotencyKey && { idempotencyKey: data.idempotencyKey })
+                }
+            });
+        });
+
+        if (data.idempotencyKey) {
+            await idempotencyService.save(data.idempotencyKey, result);
         }
 
-        return this._paymentRepository.create(data, gatewayPaymentId, gatewayInvoiceUrl);
+        return result as Payment;
     }
 
     async getAllPayments(tenantId: string, filters?: PaymentFilters): Promise<Payment[]> {
@@ -230,6 +271,38 @@ class PaymentService {
         }
 
         return this._paymentGateway.resendPaymentNotification(payment.gatewayPaymentId);
+    }
+
+    async verifyPaymentStatus(id: string, tenantId: string): Promise<Payment> {
+        const payment = await this._paymentRepository.findById(id, tenantId);
+
+        if (!payment) {
+            throw new NotFoundError('Pagamento nao encontrado');
+        }
+
+        if (!payment.gatewayPaymentId) {
+            throw new ValidationError('Pagamento ainda nao foi criado no gateway');
+        }
+
+        if (!this._paymentGateway) {
+            throw new ValidationError('Gateway de pagamento nao configurado');
+        }
+
+        const gatewayData = await this._paymentGateway.getPayment(payment.gatewayPaymentId);
+        
+        if (!gatewayData) {
+            throw new NotFoundError('Pagamento nao encontrado no gateway');
+        }
+
+        const updatedPayment = await this._paymentRepository.update(id, tenantId, {
+            amountCents: gatewayData.value ? Math.round(gatewayData.value * 100) : undefined
+        } as UpdatePayment);
+
+        if (!updatedPayment) {
+            throw new NotFoundError('Pagamento nao encontrado');
+        }
+
+        return updatedPayment;
     }
 }
 
