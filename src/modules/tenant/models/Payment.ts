@@ -11,6 +11,9 @@ export interface Payment {
     gatewayPaymentId: string | null;
     gatewayInvoiceUrl: string | null;
     status: PaymentStatus;
+    idempotencyKey: string | null;
+    retryCount: number;
+    lastRetryAt: Date | null;
     markedAsPaidBy: string | null;
     markedAsPaidAt: Date | null;
     createdAt: Date;
@@ -20,6 +23,7 @@ export interface Payment {
 // Using TypeScript utility types instead of separate interfaces
 export type CreatePayment = Pick<Payment, 'tenantId' | 'memberId' | 'amountCents' | 'dueDate'> & {
     description?: string;
+    idempotencyKey?: string;
 };
 
 export type UpdatePayment = Partial<Pick<Payment, 'amountCents' | 'dueDate' | 'description'>>;

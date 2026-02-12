@@ -36,11 +36,13 @@ export enum PaymentMethod {
 
 export enum PaymentStatus {
   PENDING = 'PENDING',
+  GATEWAY_PENDING = 'GATEWAY_PENDING',
   CONFIRMED = 'CONFIRMED',
   OVERDUE = 'OVERDUE',
   REFUNDED = 'REFUNDED',
   MANUAL = 'MANUAL',
-  CANCELLED = 'CANCELLED'
+  CANCELLED = 'CANCELLED',
+  GATEWAY_FAILED = 'GATEWAY_FAILED'
 }
 
 export enum WellhubCheckinStatus {
