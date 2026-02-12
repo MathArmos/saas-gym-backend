@@ -14,18 +14,32 @@ class PaymentController {
                 return res.status(403).json({ error: 'Tenant nao identificado' });
             }
 
+            const idempotencyKey = req.headers['x-idempotency-key'] as string;
+
+            if (!idempotencyKey) {
+                return res.status(400).json({ error: 'X-Idempotency-Key header e obrigatorio' });
+            }
+
             await CreatePaymentSchema.validate(req.body);
 
             const paymentData = {
                 ...req.body,
                 tenantId: userTenantId,
-                dueDate: new Date(req.body.dueDate)
+                dueDate: new Date(req.body.dueDate),
+                idempotencyKey
             };
 
             const paymentService = getPaymentService();
             const result = await paymentService.createPayment(paymentData);
 
             console.warn(`[SECURITY] Payment created: ${result.id} by user ${req.user?.id} for tenant ${userTenantId}`);
+
+            if (result.status === 'GATEWAY_PENDING') {
+                return res.status(202).json({
+                    message: 'Pagamento criado, aguardando gateway',
+                    payment: result
+                });
+            }
 
             return res.status(201).json(result);
         } catch (err: any) {
@@ -225,6 +239,30 @@ class PaymentController {
             } else {
                 return res.status(500).json({ error: 'Falha ao reenviar notificacao' });
             }
+        } catch (err: any) {
+            return ErrorHandler.handle(err, res);
+        }
+    }
+
+    verifyPayment = async (req: AuthenticatedRequest, res: Response) => {
+        try {
+            const { id } = req.params;
+            const userTenantId = req.user?.tenantId;
+
+            if (!id) {
+                return res.status(400).json({ error: 'ID e obrigatorio' });
+            }
+
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant nao identificado' });
+            }
+
+            const paymentService = getPaymentService();
+            const result = await paymentService.verifyPaymentStatus(id, userTenantId);
+
+            console.warn(`[SECURITY] Payment verified: ${id} by user ${req.user?.id} for tenant ${userTenantId}`);
+
+            return res.status(200).json(result);
         } catch (err: any) {
             return ErrorHandler.handle(err, res);
         }
