@@ -12,6 +12,7 @@ import UserController from "../modules/tenant/controllers/UserController";
 import MemberController from "../modules/tenant/controllers/MemberController";
 import GatewayConfigController from "../modules/tenant/controllers/GatewayConfigController";
 import PaymentController from "../modules/tenant/controllers/PaymentController";
+import PaymentWebhookController from "../modules/tenant/controllers/PaymentWebhookController";
 import TenantGoalController from "../modules/tenant/controllers/TenantGoalController";
 import DashboardController from "../modules/tenant/controllers/DashboardController";
 import WellhubController from "../modules/tenant/controllers/WellhubController";
@@ -40,6 +41,7 @@ const userController = new UserController();
 const memberController = new MemberController();
 const gatewayConfigController = new GatewayConfigController();
 const paymentController = new PaymentController();
+const paymentWebhookController = new PaymentWebhookController();
 const tenantGoalController = new TenantGoalController();
 const dashboardController = new DashboardController();
 const wellhubController = new WellhubController();
@@ -251,6 +253,7 @@ routes.put('/api/tenant/payments/:id', mutationRateLimiter, authMiddleware, role
 routes.patch('/api/tenant/payments/:id/mark-paid', mutationRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, paymentController.markAsPaid);
 routes.patch('/api/tenant/payments/:id/cancel', mutationRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, paymentController.cancelPayment);
 routes.post('/api/tenant/payments/:id/resend-notification', mutationRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, paymentController.resendNotification);
+routes.post('/api/tenant/payments/:id/verify', mutationRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, paymentController.verifyPayment);
 
 // === Dashboard (Tenant)
 routes.get('/api/tenant/dashboard/summary', dashboardRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, dashboardController.getSummary);
@@ -265,6 +268,9 @@ routes.delete('/api/tenant/dashboard/goals/:id', mutationRateLimiter, authMiddle
 
 // === Wellhub Webhook (Public - no auth)
 routes.post('/api/webhooks/wellhub/checkin', wellhubController.handleWebhookCheckin);
+
+// === Payment Webhook (Public - no auth)
+routes.post('/api/webhooks/payments', paymentWebhookController.handleWebhook);
 
 // === Wellhub (Tenant)
 routes.get('/api/tenant/wellhub/checkins', wellhubController.getCheckins);
