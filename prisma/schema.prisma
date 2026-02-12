@@ -348,6 +348,9 @@ model Payment {
   gatewayPaymentId  String?
   gatewayInvoiceUrl String?
   status            PaymentStatus @default(PENDING)
+  idempotencyKey    String?       @unique
+  retryCount        Int           @default(0)
+  lastRetryAt       DateTime?
   markedAsPaidBy    String?
   markedAsPaidAt    DateTime?
   createdAt         DateTime      @default(now())
@@ -365,11 +368,13 @@ model Payment {
 
 enum PaymentStatus {
   PENDING
+  GATEWAY_PENDING
   CONFIRMED
   OVERDUE
   REFUNDED
   MANUAL
   CANCELLED
+  GATEWAY_FAILED
 }
 
 model WebhookLog {
