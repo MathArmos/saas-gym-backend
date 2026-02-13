@@ -1,21 +1,26 @@
 import { Request, Response } from 'express';
-import { paymentWebhookService } from '../services/webhooks/PaymentWebhookService';
+import { WebhookOrchestrator } from '../../../shared/webhooks/WebhookOrchestrator';
+import AsaasWebhookProcessor from '../../../shared/integrations/asaas/AsaasWebhookProcessor';
+import { PaymentWebhookHandler } from '../handlers/PaymentWebhookHandler';
+import { tenantWebhookLogService } from '../../../shared/webhooks/services/TenantWebhookLogService';
 import { ErrorHandler } from '../../../shared/errors';
 
 class PaymentWebhookController {
+  private orchestrator: WebhookOrchestrator;
+
+  constructor() {
+    this.orchestrator = new WebhookOrchestrator(
+      new AsaasWebhookProcessor(),
+      new PaymentWebhookHandler(),
+      tenantWebhookLogService
+    );
+  }
+
   handleWebhook = async (req: Request, res: Response) => {
     try {
-      const { event, payment } = req.body;
-
-      if (!event || !payment) {
-        return res.status(400).json({ error: 'Invalid webhook payload' });
-      }
-
-      await paymentWebhookService.handleWebhook({ event, payment });
-
-      console.log(`[WEBHOOK] Payment webhook processed: ${event} for payment ${payment.id}`);
-
-      return res.status(200).json({ received: true });
+      const result = await this.orchestrator.process(req.body);
+      console.log(`[WEBHOOK] Payment webhook processed: ${result.event}`);
+      return res.status(200).json(result);
     } catch (err: any) {
       console.error('[WEBHOOK] Error processing payment webhook:', err);
       return ErrorHandler.handle(err, res);

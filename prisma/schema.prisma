@@ -177,6 +177,19 @@ enum SubscriptionStatus {
   GATEWAY_FAILED
 }
 
+model SaasWebhookLog {
+  id        String   @id @default(uuid())
+  event     String
+  payload   Json
+  processed Boolean  @default(false)
+  error     String?
+  createdAt DateTime @default(now())
+
+  @@index([processed])
+  @@index([createdAt])
+  @@map("saas_webhook_logs")
+}
+
 // ============================================================================
 // TENANT - SISTEMA DA ACADEMIA (Multi-Tenant)
 // ============================================================================

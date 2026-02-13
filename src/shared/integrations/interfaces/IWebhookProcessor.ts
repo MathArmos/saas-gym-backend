@@ -32,6 +32,7 @@ export interface WebhookProcessResult {
     processed: boolean;
     message: string;
     event: PaymentEventType;
+    tenantId?: string; // Opcional para contexto TENANT
 }
 
 // ============================================================================
