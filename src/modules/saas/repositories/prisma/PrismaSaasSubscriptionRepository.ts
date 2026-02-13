@@ -9,9 +9,13 @@ class PrismaSaasSubscriptionRepository {
             data: {
                 tenantId: data.tenantId,
                 planId: data.planId,
+                status: data.status,
                 startDate: data.startDate ?? new Date(),
                 endDate: data.endDate ?? null,
-                gatewaySubscriptionId: data.gatewaySubscriptionId ?? null
+                gatewaySubscriptionId: data.gatewaySubscriptionId ?? null,
+                idempotencyKey: data.idempotencyKey ?? null,
+                retryCount: data.retryCount ?? 0,
+                lastRetryAt: data.lastRetryAt ?? null
             }
         });
 

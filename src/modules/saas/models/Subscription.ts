@@ -8,6 +8,9 @@ export interface Subscription {
     startDate: Date;
     endDate: Date | null;
     gatewaySubscriptionId: string | null;
+    idempotencyKey: string | null;
+    retryCount: number;
+    lastRetryAt: Date | null;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -17,7 +20,11 @@ export interface CreateSaasSubscriptionData {
     planId: string;
     startDate?: Date;
     endDate?: Date;
-    gatewaySubscriptionId?: string;
+    gatewaySubscriptionId?: string | null;
+    status?: $Enums.SubscriptionStatus;
+    retryCount?: number;
+    lastRetryAt?: Date;
+    idempotencyKey?: string;
 }
 
 export interface UpdateSaasSubscriptionData {
@@ -33,6 +40,7 @@ export interface CreateSaasSubscriptionInput {
     tenantId: string;
     planId: string;
     billingType: 'BOLETO' | 'CREDIT_CARD' | 'PIX' | 'UNDEFINED';
+    idempotencyKey?: string;
 }
 
 export interface UpdateSaasSubscriptionInput {

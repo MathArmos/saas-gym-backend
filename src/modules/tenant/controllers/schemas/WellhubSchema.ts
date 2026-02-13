@@ -28,8 +28,14 @@ export const CreateWellhubConfigSchema = object({
         .integer('Gym ID deve ser um numero inteiro')
         .positive('Gym ID deve ser positivo')
         .required('Wellhub Gym ID e obrigatorio'),
-    webhookSecret: string().max(100, 'Webhook secret deve ter no maximo 100 caracteres').optional(),
-    authToken: string().optional()
+    webhookSecret: string()
+        .min(32, 'Webhook secret deve ter no minimo 32 caracteres')
+        .max(256, 'Webhook secret deve ter no maximo 256 caracteres')
+        .optional(),
+    authToken: string()
+        .min(10, 'Auth token deve ter no minimo 10 caracteres')
+        .max(512, 'Auth token deve ter no maximo 512 caracteres')
+        .optional()
 }).strict();
 
 export const UpdateWellhubConfigSchema = object({
@@ -37,8 +43,14 @@ export const UpdateWellhubConfigSchema = object({
         .integer('Gym ID deve ser um numero inteiro')
         .positive('Gym ID deve ser positivo')
         .optional(),
-    webhookSecret: string().max(100, 'Webhook secret deve ter no maximo 100 caracteres').optional(),
-    authToken: string().optional(),
+    webhookSecret: string()
+        .min(32, 'Webhook secret deve ter no minimo 32 caracteres')
+        .max(256, 'Webhook secret deve ter no maximo 256 caracteres')
+        .optional(),
+    authToken: string()
+        .min(10, 'Auth token deve ter no minimo 10 caracteres')
+        .max(512, 'Auth token deve ter no maximo 512 caracteres')
+        .optional(),
     isActive: boolean().optional()
 }).noUnknown(true, 'Campos desconhecidos nao sao permitidos');
 

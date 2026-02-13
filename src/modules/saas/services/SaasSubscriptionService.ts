@@ -6,6 +6,8 @@ import { SubscriptionStatus, UpdateSaasSubscriptionData, CreateSaasSubscriptionI
 import { PaymentGatewayError } from "../../../shared/integrations/interfaces";
 import { PaymentGatewayErrorHelper } from "../../../shared/integrations/errors/PaymentGatewayErrorsHelper";
 import { NotFoundError, ConflictError, BadRequestError } from "../../../shared/errors";
+import { idempotencyService } from "../../../shared/utils/idempotency";
+import { retryWithBackoff } from "../../../shared/utils/retry";
 
 class SaasSubscriptionService {
 
@@ -17,6 +19,11 @@ class SaasSubscriptionService {
     ) {}
 
     async createSubscription(data: CreateSaasSubscriptionInput) {
+        // Check idempotency
+        if (data.idempotencyKey) {
+            const cached = await idempotencyService.check(data.idempotencyKey);
+            if (cached) return cached;
+        }
 
         const tenant = await this._tenantRepository.findById(data.tenantId);
 
@@ -37,32 +44,49 @@ class SaasSubscriptionService {
         const today = new Date();
         const startDate = today.toISOString().split('T')[0]!;
 
+        let gatewaySubscriptionId: string | null = null;
+        let finalStatus: SubscriptionStatus = SubscriptionStatus.PENDING;
+        let retryCount = 0;
+
         try {
-            const gatewaySubscription = await this._subscriptionGateway.createSubscription({
-                customerId: tenant.gatewayCustomerId,
-                billingType: data.billingType as BillingType,
-                value: plan.priceCents / 100,
-                cycle: plan.interval as BillingCycle,
-                startDate,
-                description: `${plan.name} - ${tenant.name}`
-            });
+            const gatewaySubscription = await retryWithBackoff(() =>
+                this._subscriptionGateway.createSubscription({
+                    customerId: tenant.gatewayCustomerId!,
+                    billingType: data.billingType as BillingType,
+                    value: plan.priceCents / 100,
+                    cycle: plan.interval as BillingCycle,
+                    startDate,
+                    description: `${plan.name} - ${tenant.name}`
+                })
+            );
 
-            const subscription = await this._subscriptionRepository.create({
-                tenantId: data.tenantId,
-                planId: data.planId,
-                startDate: today,
-                gatewaySubscriptionId: gatewaySubscription.id
-            });
-
-            console.log(`[SECURITY] Subscription created: ${subscription.id} for tenant ${data.tenantId}`);
-
-            return subscription;
+            gatewaySubscriptionId = gatewaySubscription.id;
+            finalStatus = SubscriptionStatus.ACTIVE;
         } catch (error: any) {
-            if (error instanceof PaymentGatewayError) {
-                throw PaymentGatewayErrorHelper.mapToDomainError(error, 'Assinatura');
-            }
-            throw error;
+            console.error('Erro ao criar assinatura no gateway após retry:', error);
+            finalStatus = SubscriptionStatus.GATEWAY_PENDING;
+            retryCount = 3;
         }
+
+        const subscription = await this._subscriptionRepository.create({
+            tenantId: data.tenantId,
+            planId: data.planId,
+            startDate: today,
+            gatewaySubscriptionId,
+            status: finalStatus,
+            retryCount,
+            lastRetryAt: retryCount > 0 ? new Date() : undefined,
+            idempotencyKey: data.idempotencyKey
+        });
+
+        // Save to idempotency cache
+        if (data.idempotencyKey) {
+            await idempotencyService.save(data.idempotencyKey, subscription);
+        }
+
+        console.log(`[SECURITY] Subscription created: ${subscription.id} for tenant ${data.tenantId}, status: ${finalStatus}`);
+
+        return subscription;
     }
 
     async getAllSubscriptions() {
@@ -87,7 +111,9 @@ class SaasSubscriptionService {
         let updateData: UpdateSaasSubscriptionData = {};
 
         try {
-            const gatewaySubscription = await this._subscriptionGateway.getSubscription(subscription.gatewaySubscriptionId);
+            const gatewaySubscription = await retryWithBackoff(() =>
+                this._subscriptionGateway.getSubscription(subscription.gatewaySubscriptionId!)
+            );
 
             if (!gatewaySubscription) {
                 // Subscription não encontrada no gateway, considerar cancelada
@@ -138,7 +164,9 @@ class SaasSubscriptionService {
 
         try {
             if (subscription.gatewaySubscriptionId) {
-                await this._subscriptionGateway.cancelSubscription(subscription.gatewaySubscriptionId);
+                await retryWithBackoff(() =>
+                    this._subscriptionGateway.cancelSubscription(subscription.gatewaySubscriptionId!)
+                );
             }
         } catch (error: any) {
             if (error instanceof PaymentGatewayError) {

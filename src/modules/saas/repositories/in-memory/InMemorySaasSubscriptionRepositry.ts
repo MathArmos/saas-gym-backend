@@ -9,10 +9,13 @@ class InMemorySaasSubscriptionRepository {
             id: randomUUID(),
             tenantId: data.tenantId,
             planId: data.planId,
-            status: SubscriptionStatus.PENDING,
+            status: data.status ?? SubscriptionStatus.PENDING,
             startDate: data.startDate ?? new Date(),
             endDate: data.endDate ?? null,
             gatewaySubscriptionId: data.gatewaySubscriptionId ?? null,
+            idempotencyKey: data.idempotencyKey ?? null,
+            retryCount: data.retryCount ?? 0,
+            lastRetryAt: data.lastRetryAt ?? null,
             createdAt: new Date(),
             updatedAt: new Date()
         };
@@ -56,6 +59,9 @@ class InMemorySaasSubscriptionRepository {
             startDate: current.startDate,
             endDate: data.endDate !== undefined ? data.endDate : current.endDate,
             gatewaySubscriptionId: data.gatewaySubscriptionId !== undefined ? data.gatewaySubscriptionId : current.gatewaySubscriptionId,
+            idempotencyKey: current.idempotencyKey,
+            retryCount: current.retryCount,
+            lastRetryAt: current.lastRetryAt,
             createdAt: current.createdAt,
             updatedAt: new Date()
         };

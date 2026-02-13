@@ -12,9 +12,11 @@ export enum TenantStatus {
 
 export enum SubscriptionStatus {
     PENDING = 'PENDING',
+    GATEWAY_PENDING = 'GATEWAY_PENDING',
     ACTIVE = 'ACTIVE',
     SUSPENDED = 'SUSPENDED',
-    CANCELLED = 'CANCELLED'
+    CANCELLED = 'CANCELLED',
+    GATEWAY_FAILED = 'GATEWAY_FAILED'
 }
 
 export enum SaasPaymentMethod {

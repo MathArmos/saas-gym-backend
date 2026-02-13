@@ -273,10 +273,10 @@ routes.post('/api/webhooks/wellhub/checkin', wellhubController.handleWebhookChec
 routes.post('/api/webhooks/payments', paymentWebhookController.handleWebhook);
 
 // === Wellhub (Tenant)
-routes.get('/api/tenant/wellhub/checkins', wellhubController.getCheckins);
-routes.get('/api/tenant/wellhub/config', wellhubController.getConfig);
-routes.post('/api/tenant/wellhub/config', wellhubController.createOrUpdateConfig);
-routes.get('/api/tenant/wellhub/users', wellhubController.getWellhubUsers);
+routes.get('/api/tenant/wellhub/checkins', readRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, wellhubController.getCheckins);
+routes.get('/api/tenant/wellhub/config', readRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, wellhubController.getConfig);
+routes.post('/api/tenant/wellhub/config', mutationRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, wellhubController.createOrUpdateConfig);
+routes.get('/api/tenant/wellhub/users', readRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, wellhubController.getWellhubUsers);
 
 // === Access Control (Tenant)
 routes.post('/api/tenant/access-control/sync-member', AccessControlController.syncMember);
