@@ -3,6 +3,7 @@ import {
     NormalizedWebhookPayload,
     PaymentEventType
 } from '../interfaces';
+import { AsaasWebhookSchema } from './AsaasWebhookSchema';
 
 // ============================================================================
 // Asaas Webhook Processor Adapter
@@ -61,18 +62,19 @@ class AsaasWebhookProcessor implements IWebhookProcessor {
     }
 
     validatePayload(rawPayload: unknown): boolean {
-        if (!rawPayload || typeof rawPayload !== 'object') {
+        // Explicitly reject undefined and null
+        if (rawPayload === undefined || rawPayload === null) {
+            console.warn('[SECURITY] Invalid Asaas webhook payload: Payload is null or undefined');
             return false;
         }
 
-        const payload = rawPayload as AsaasWebhookPayload;
-
-        // Deve ter evento
-        if (!payload.event || typeof payload.event !== 'string') {
+        try {
+            AsaasWebhookSchema.validateSync(rawPayload);
+            return true;
+        } catch (error: any) {
+            console.warn('[SECURITY] Invalid Asaas webhook payload:', error.message);
             return false;
         }
-
-        return true;
     }
 
     private mapEvent(asaasEvent: string): PaymentEventType {

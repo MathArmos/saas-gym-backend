@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
 import { Subscription, CreateSaasSubscriptionData, UpdateSaasSubscriptionData, SubscriptionStatus } from '../../models';
+import { ForbiddenError } from '../../../../shared/errors';
 
 class InMemorySaasSubscriptionRepository {
     private subscriptions: Subscription[] = [];
@@ -51,6 +52,19 @@ class InMemorySaasSubscriptionRepository {
         if (index === -1) return null;
 
         const current = this.subscriptions[index]!;
+
+        // Validar se está tentando alterar tenantId (imutável)
+        const dataWithTenantId = data as any;
+        if (dataWithTenantId.tenantId && dataWithTenantId.tenantId !== current.tenantId) {
+            console.error('[SECURITY] Attempt to change subscription tenant', {
+                subscriptionId: id,
+                currentTenantId: current.tenantId,
+                attemptedTenantId: dataWithTenantId.tenantId,
+                timestamp: new Date().toISOString()
+            });
+            throw new ForbiddenError('Cannot change subscription tenant');
+        }
+
         const updated: Subscription = {
             id: current.id,
             tenantId: current.tenantId,
@@ -73,6 +87,14 @@ class InMemorySaasSubscriptionRepository {
     async delete(id: string): Promise<boolean> {
         const index = this.subscriptions.findIndex(item => item.id === id);
         if (index === -1) return false;
+
+        const subscription = this.subscriptions[index]!;
+        console.log('[SECURITY] Deleting subscription', {
+            subscriptionId: id,
+            tenantId: subscription.tenantId,
+            timestamp: new Date().toISOString()
+        });
+
         this.subscriptions.splice(index, 1);
         return true;
     }

@@ -28,15 +28,43 @@ export class SubscriptionWebhookHandler implements IWebhookHandler {
     const subscription = await repo.findByGatewaySubscriptionId(payload.gatewaySubscriptionId!);
 
     if (!subscription) {
+      console.warn('[SECURITY] Webhook received for unknown subscription', {
+        gatewaySubscriptionId: payload.gatewaySubscriptionId,
+        event: payload.event,
+        timestamp: new Date().toISOString()
+      });
       return { processed: false, message: 'Assinatura não encontrada', event: payload.event };
     }
 
     if (subscription.status === SubscriptionStatus.ACTIVE) {
-      return { processed: true, message: 'Assinatura já está ativa', event: payload.event };
+      console.log('[WEBHOOK] Subscription already active - skipping', {
+        subscriptionId: subscription.id,
+        tenantId: subscription.tenantId,
+        event: payload.event
+      });
+      return {
+        processed: true,
+        message: 'Assinatura já está ativa',
+        event: payload.event,
+        tenantId: subscription.tenantId
+      };
     }
 
+    console.log('[SECURITY] Webhook activating subscription', {
+      subscriptionId: subscription.id,
+      tenantId: subscription.tenantId,
+      gatewaySubscriptionId: payload.gatewaySubscriptionId,
+      event: payload.event,
+      timestamp: new Date().toISOString()
+    });
+
     await repo.update(subscription.id, { status: SubscriptionStatus.ACTIVE });
-    return { processed: true, message: 'Assinatura ativada com sucesso', event: payload.event };
+    return {
+      processed: true,
+      message: 'Assinatura ativada com sucesso',
+      event: payload.event,
+      tenantId: subscription.tenantId
+    };
   }
 
   private async handlePaymentOverdue(payload: NormalizedWebhookPayload): Promise<WebhookProcessResult> {
@@ -44,11 +72,29 @@ export class SubscriptionWebhookHandler implements IWebhookHandler {
     const subscription = await repo.findByGatewaySubscriptionId(payload.gatewaySubscriptionId!);
 
     if (!subscription) {
+      console.warn('[SECURITY] Webhook received for unknown subscription', {
+        gatewaySubscriptionId: payload.gatewaySubscriptionId,
+        event: payload.event,
+        timestamp: new Date().toISOString()
+      });
       return { processed: false, message: 'Assinatura não encontrada', event: payload.event };
     }
 
+    console.log('[SECURITY] Webhook suspending subscription', {
+      subscriptionId: subscription.id,
+      tenantId: subscription.tenantId,
+      gatewaySubscriptionId: payload.gatewaySubscriptionId,
+      event: payload.event,
+      timestamp: new Date().toISOString()
+    });
+
     await repo.update(subscription.id, { status: SubscriptionStatus.SUSPENDED });
-    return { processed: true, message: 'Assinatura suspensa por inadimplência', event: payload.event };
+    return {
+      processed: true,
+      message: 'Assinatura suspensa por inadimplência',
+      event: payload.event,
+      tenantId: subscription.tenantId
+    };
   }
 
   private async handlePaymentCancelled(payload: NormalizedWebhookPayload): Promise<WebhookProcessResult> {
@@ -56,13 +102,31 @@ export class SubscriptionWebhookHandler implements IWebhookHandler {
     const subscription = await repo.findByGatewaySubscriptionId(payload.gatewaySubscriptionId!);
 
     if (!subscription) {
+      console.warn('[SECURITY] Webhook received for unknown subscription', {
+        gatewaySubscriptionId: payload.gatewaySubscriptionId,
+        event: payload.event,
+        timestamp: new Date().toISOString()
+      });
       return { processed: false, message: 'Assinatura não encontrada', event: payload.event };
     }
+
+    console.log('[SECURITY] Webhook cancelling subscription', {
+      subscriptionId: subscription.id,
+      tenantId: subscription.tenantId,
+      gatewaySubscriptionId: payload.gatewaySubscriptionId,
+      event: payload.event,
+      timestamp: new Date().toISOString()
+    });
 
     await repo.update(subscription.id, {
       status: SubscriptionStatus.CANCELLED,
       endDate: new Date()
     });
-    return { processed: true, message: 'Assinatura cancelada', event: payload.event };
+    return {
+      processed: true,
+      message: 'Assinatura cancelada',
+      event: payload.event,
+      tenantId: subscription.tenantId
+    };
   }
 }

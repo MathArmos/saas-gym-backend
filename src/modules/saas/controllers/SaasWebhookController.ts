@@ -18,9 +18,23 @@ class SaasWebhookController {
   handleWebhook = async (req: Request, res: Response) => {
     try {
       const result = await this.orchestrator.process(req.body);
+
+      // Security logging
+      console.log(`[WEBHOOK] Asaas webhook processed`, {
+        event: result.event,
+        processed: result.processed,
+        ip: req.ip,
+        timestamp: new Date().toISOString()
+      });
+
       return res.status(200).json(result);
     } catch (err: any) {
-      console.error('Erro ao processar webhook:', err.message);
+      // Structured error logging
+      console.error('[WEBHOOK] Error processing Asaas webhook:', {
+        error: err.message,
+        ip: req.ip,
+        timestamp: new Date().toISOString()
+      });
       return res.status(500).json({ error: 'Erro interno ao processar webhook' });
     }
   };

@@ -19,10 +19,23 @@ class PaymentWebhookController {
   handleWebhook = async (req: Request, res: Response) => {
     try {
       const result = await this.orchestrator.process(req.body);
-      console.log(`[WEBHOOK] Payment webhook processed: ${result.event}`);
+
+      // Security logging
+      console.log(`[WEBHOOK] Payment webhook processed`, {
+        event: result.event,
+        processed: result.processed,
+        ip: req.ip,
+        timestamp: new Date().toISOString()
+      });
+
       return res.status(200).json(result);
     } catch (err: any) {
-      console.error('[WEBHOOK] Error processing payment webhook:', err);
+      // Structured error logging
+      console.error('[WEBHOOK] Error processing payment webhook:', {
+        error: err instanceof Error ? err.message : err,
+        ip: req.ip,
+        timestamp: new Date().toISOString()
+      });
       return ErrorHandler.handle(err, res);
     }
   };

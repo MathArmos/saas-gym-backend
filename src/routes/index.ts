@@ -25,6 +25,8 @@ import {
     readRateLimiter,
     dashboardRateLimiter
 } from "../middlewares/rateLimiter";
+import { asaasWebhookAuth } from "../middlewares/asaasWebhookAuth";
+import { webhookRateLimiter } from "../middlewares/webhookRateLimiter";
 
 const routes = Router();
 
@@ -194,7 +196,11 @@ routes.delete('/api/saas/subscriptions/:id',
 );
 
 // ==== Webhooks
-routes.post('/api/saas/webhooks/asaas', saasWebhookController.handleWebhook);
+routes.post('/api/saas/webhooks/asaas',
+    webhookRateLimiter,
+    asaasWebhookAuth,
+    saasWebhookController.handleWebhook
+);
 
 // ============================================================================
 // TENANT ROUTES (Academia)
@@ -269,8 +275,12 @@ routes.delete('/api/tenant/dashboard/goals/:id', mutationRateLimiter, authMiddle
 // === Wellhub Webhook (Public - no auth)
 routes.post('/api/webhooks/wellhub/checkin', wellhubController.handleWebhookCheckin);
 
-// === Payment Webhook (Public - no auth)
-routes.post('/api/webhooks/payments', paymentWebhookController.handleWebhook);
+// === Payment Webhook (Public - authenticated)
+routes.post('/api/webhooks/payments',
+    webhookRateLimiter,
+    asaasWebhookAuth,
+    paymentWebhookController.handleWebhook
+);
 
 // === Wellhub (Tenant)
 routes.get('/api/tenant/wellhub/checkins', readRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, wellhubController.getCheckins);

@@ -352,4 +352,75 @@ describe('SaasSubscription Security Tests', () => {
             }
         });
     });
+
+    describe('Tenant Isolation (Repository)', () => {
+        let testSubscriptionId: string;
+        const testTenantId = 'tenant-test-123';
+        const differentTenantId = 'tenant-different-456';
+
+        beforeEach(async () => {
+            // Create test tenant
+            await tenantRepository.create({
+                name: 'Test Tenant',
+                email: 'test@tenant.com',
+                phone: '123456789'
+            });
+
+            // Create test plan
+            await planRepository.create({
+                name: 'Basic Plan',
+                description: 'Test Plan',
+                priceCents: 19900,
+                features: [],
+                maxUsers: 10,
+                active: true
+            });
+
+            // Create test subscription
+            const subscription = await subscriptionRepository.create({
+                tenantId: testTenantId,
+                planId: 'plan-basic',
+                status: 'PENDING',
+                startDate: new Date()
+            });
+            testSubscriptionId = subscription.id;
+        });
+
+        it('should prevent changing subscription tenantId', async () => {
+            // Attempt to change tenantId should throw ForbiddenError
+            await expect(
+                subscriptionRepository.update(testSubscriptionId, {
+                    tenantId: differentTenantId
+                })
+            ).rejects.toThrow('Cannot change subscription tenant');
+        });
+
+        it('should allow updating other fields without changing tenantId', async () => {
+            const updated = await subscriptionRepository.update(testSubscriptionId, {
+                status: 'ACTIVE'
+            });
+
+            expect(updated.status).toBe('ACTIVE');
+            expect(updated.tenantId).toBe(testTenantId); // Unchanged
+        });
+
+        it('should return null when updating non-existent subscription', async () => {
+            const result = await subscriptionRepository.update('non-existent-id', { status: 'ACTIVE' });
+            expect(result).toBeNull();
+        });
+
+        it('should return false when deleting non-existent subscription', async () => {
+            const result = await subscriptionRepository.delete('non-existent-id');
+            expect(result).toBe(false);
+        });
+
+        it('should successfully delete subscription with security logging', async () => {
+            const result = await subscriptionRepository.delete(testSubscriptionId);
+            expect(result).toBe(true);
+
+            // Verify subscription was deleted
+            const deleted = await subscriptionRepository.findById(testSubscriptionId);
+            expect(deleted).toBeNull();
+        });
+    });
 });

@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import prisma from '../../../../database/prisma';
 import { Subscription, CreateSaasSubscriptionData } from '../../models';
+import { NotFoundError, ForbiddenError } from '../../../../shared/errors';
 
 class PrismaSaasSubscriptionRepository {
 
@@ -95,6 +96,29 @@ class PrismaSaasSubscriptionRepository {
     }
 
     async update(id: string, data: Prisma.SubscriptionUpdateInput): Promise<Subscription> {
+        // Buscar subscription existente para validar tenant immutability
+        const existing = await prisma.subscription.findUnique({
+            where: { id },
+            select: { id: true, tenantId: true }
+        });
+
+        if (!existing) {
+            throw new NotFoundError('Subscription not found');
+        }
+
+        // Validar se está tentando alterar tenantId (imutável)
+        // Prisma pode passar tenantId via UncheckedUpdateInput
+        const dataWithTenantId = data as any;
+        if (dataWithTenantId.tenantId && dataWithTenantId.tenantId !== existing.tenantId) {
+            console.error('[SECURITY] Attempt to change subscription tenant', {
+                subscriptionId: id,
+                currentTenantId: existing.tenantId,
+                attemptedTenantId: dataWithTenantId.tenantId,
+                timestamp: new Date().toISOString()
+            });
+            throw new ForbiddenError('Cannot change subscription tenant');
+        }
+
         const updatedSubscription = await prisma.subscription.update({
             where: { id },
             data
@@ -107,6 +131,22 @@ class PrismaSaasSubscriptionRepository {
     }
 
     async delete(id: string): Promise<void> {
+        // Buscar subscription antes de deletar para logging
+        const subscription = await prisma.subscription.findUnique({
+            where: { id },
+            select: { id: true, tenantId: true }
+        });
+
+        if (!subscription) {
+            throw new NotFoundError('Subscription not found');
+        }
+
+        console.log('[SECURITY] Deleting subscription', {
+            subscriptionId: id,
+            tenantId: subscription.tenantId,
+            timestamp: new Date().toISOString()
+        });
+
         await prisma.subscription.delete({
             where: { id }
         });
