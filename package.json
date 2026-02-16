@@ -4,9 +4,14 @@
   "description": "",
   "main": "src/server.ts",
   "scripts": {
+    "build": "tsc -p tsconfig.production.json",
+    "build:dev": "tsc",
+    "start": "NODE_ENV=production node dist/server.js",
+    "dev": "nodemon src/server.ts",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "test:watch": "node --experimental-vm-modules node_modules/jest/bin/jest.js --watch",
-    "dev": "nodemon src/server.ts"
+    "typecheck": "tsc --noEmit",
+    "prestart": "npm run build"
   },
   "repository": {
     "type": "module",
@@ -29,6 +34,7 @@
     "dotenv": "^17.2.3",
     "express": "^5.2.1",
     "express-rate-limit": "^8.2.1",
+    "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.3",
     "yup": "^1.7.1"
   },
