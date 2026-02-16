@@ -41,7 +41,7 @@ export const UpdateTenantSchema = object().shape({
         .transform((value) => value?.trim().toLowerCase()),
     gatewayApiKey: string(),
     status: string().oneOf(['ACTIVE', 'SUSPENDED', 'CANCELLED'], 'Status inválido')
-}).noUnknown(true, 'Campos desconhecidos não são permitidos');
+}).noUnknown(true, 'Campos desconhecidos não são permitidos').strict();
 
 export type ICreateTenant = InferType<typeof CreateTenantSchema>;
 export type IUpdateTenant = InferType<typeof UpdateTenantSchema>;

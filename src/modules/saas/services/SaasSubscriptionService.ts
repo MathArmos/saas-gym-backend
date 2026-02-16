@@ -75,8 +75,8 @@ class SaasSubscriptionService {
             gatewaySubscriptionId,
             status: finalStatus,
             retryCount,
-            lastRetryAt: retryCount > 0 ? new Date() : undefined,
-            idempotencyKey: data.idempotencyKey
+            lastRetryAt: retryCount > 0 ? new Date() : null,
+            idempotencyKey: data.idempotencyKey ?? null
         });
 
         // Save to idempotency cache

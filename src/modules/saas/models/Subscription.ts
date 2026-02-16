@@ -1,4 +1,5 @@
-import { $Enums } from "@prisma/client"; 
+import { $Enums } from "@prisma/client";
+import { SubscriptionStatus } from "./enums";
 
 export interface Subscription {
     id: string;
@@ -21,10 +22,10 @@ export interface CreateSaasSubscriptionData {
     startDate?: Date;
     endDate?: Date;
     gatewaySubscriptionId?: string | null;
-    status?: $Enums.SubscriptionStatus;
+    status?: $Enums.SubscriptionStatus | SubscriptionStatus;
     retryCount?: number;
-    lastRetryAt?: Date;
-    idempotencyKey?: string;
+    lastRetryAt?: Date | null;
+    idempotencyKey?: string | null;
 }
 
 export interface UpdateSaasSubscriptionData {

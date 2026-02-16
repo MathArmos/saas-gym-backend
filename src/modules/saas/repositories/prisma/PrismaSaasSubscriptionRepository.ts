@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Prisma, SubscriptionStatus } from '@prisma/client';
 import prisma from '../../../../database/prisma';
 import { Subscription, CreateSaasSubscriptionData } from '../../models';
 import { NotFoundError, ForbiddenError } from '../../../../shared/errors';
@@ -6,11 +6,14 @@ import { NotFoundError, ForbiddenError } from '../../../../shared/errors';
 class PrismaSaasSubscriptionRepository {
 
     async create(data: CreateSaasSubscriptionData): Promise<Subscription> {
+        // Convert status to Prisma enum type
+        const statusValue = data.status ? (data.status as unknown as SubscriptionStatus) : SubscriptionStatus.PENDING;
+
         const subscription = await prisma.subscription.create({
             data: {
                 tenantId: data.tenantId,
                 planId: data.planId,
-                status: data.status,
+                status: statusValue,
                 startDate: data.startDate ?? new Date(),
                 endDate: data.endDate ?? null,
                 gatewaySubscriptionId: data.gatewaySubscriptionId ?? null,
