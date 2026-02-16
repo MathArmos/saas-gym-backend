@@ -13,16 +13,21 @@ export class IdempotencyService {
 
   async check(key: string): Promise<any | null> {
     const cached = this.cache.get(key);
-    
+
     if (cached) {
       const now = new Date();
       const expiresAt = new Date(cached.createdAt.getTime() + TTL_HOURS * 60 * 60 * 1000);
-      
+
       if (now < expiresAt) {
         return cached.response;
       }
-      
+
       this.cache.delete(key);
+    }
+
+    // In test environment, only use in-memory cache (skip Prisma)
+    if (process.env.NODE_ENV === 'test') {
+      return null;
     }
 
     const dbCache = await prisma.payment.findFirst({
@@ -32,7 +37,7 @@ export class IdempotencyService {
     if (dbCache) {
       const now = new Date();
       const expiresAt = new Date(dbCache.createdAt.getTime() + TTL_HOURS * 60 * 60 * 1000);
-      
+
       if (now < expiresAt) {
         return dbCache;
       }

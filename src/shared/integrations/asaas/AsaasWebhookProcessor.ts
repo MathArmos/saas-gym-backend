@@ -12,6 +12,7 @@ import { AsaasWebhookSchema } from './AsaasWebhookSchema';
 
 // Tipos específicos do payload Asaas
 interface AsaasWebhookPayload {
+    id: string;  // ID único do evento
     event: string;
     payment?: {
         id: string;
@@ -52,6 +53,8 @@ class AsaasWebhookProcessor implements IWebhookProcessor {
 
         return {
             event,
+            gatewayEventId: payload.id,  // ID único do evento para idempotência
+            source: 'asaas',
             gatewaySubscriptionId: payment?.subscription || null,
             gatewayPaymentId: payment?.id || null,
             gatewayCustomerId: payment?.customer || null,

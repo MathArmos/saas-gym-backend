@@ -1,6 +1,8 @@
 import { object, string, mixed, InferType } from 'yup';
 
 export const AsaasWebhookSchema = object({
+    id: string().required('Event ID is required'),  // ID único do evento para idempotência
+
     event: string()
         .required('Event is required')
         .oneOf([

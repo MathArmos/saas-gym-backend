@@ -19,6 +19,8 @@ export type PaymentEventType =
 // Payload normalizado do webhook
 export interface NormalizedWebhookPayload {
     event: PaymentEventType;
+    gatewayEventId: string;  // ID único do evento (para idempotência)
+    source: 'asaas' | 'wellhub';  // Fonte do webhook
     gatewaySubscriptionId: string | null;
     gatewayPaymentId: string | null;
     gatewayCustomerId: string | null;

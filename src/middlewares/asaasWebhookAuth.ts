@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { Request, Response, NextFunction } from 'express';
 
 export const asaasWebhookAuth = (req: Request, res: Response, next: NextFunction) => {
@@ -14,8 +15,24 @@ export const asaasWebhookAuth = (req: Request, res: Response, next: NextFunction
         return res.status(401).json({ error: 'Missing asaas-access-token header' });
     }
 
-    if (token !== expectedToken) {
-        console.warn(`[SECURITY] Invalid Asaas token from IP: ${req.ip}`);
+    // Use constant-time comparison to prevent timing attacks
+    const tokenBuffer = Buffer.from(token);
+    const expectedBuffer = Buffer.from(expectedToken);
+
+    // Check length first (prevents timing leak)
+    if (tokenBuffer.length !== expectedBuffer.length) {
+        console.warn(`[SECURITY] Invalid Asaas token length from IP: ${req.ip}`);
+        return res.status(401).json({ error: 'Invalid webhook token' });
+    }
+
+    try {
+        // crypto.timingSafeEqual() takes constant time regardless of input
+        if (!crypto.timingSafeEqual(tokenBuffer, expectedBuffer)) {
+            console.warn(`[SECURITY] Invalid Asaas token from IP: ${req.ip}`);
+            return res.status(401).json({ error: 'Invalid webhook token' });
+        }
+    } catch (error) {
+        console.warn(`[SECURITY] Token comparison error from IP: ${req.ip}`);
         return res.status(401).json({ error: 'Invalid webhook token' });
     }
 
