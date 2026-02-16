@@ -68,71 +68,72 @@ class PaymentService {
             }
         }
 
-        const result = await prisma.$transaction(async (tx) => {
-            const payment = await tx.payment.create({
-                data: {
-                    tenantId: data.tenantId,
-                    memberId: data.memberId,
-                    amountCents: data.amountCents,
-                    dueDate: dueDate,
-                    description: data.description || null,
-                    status: PaymentStatus.PENDING,
-                    retryCount: 0
-                }
-            });
+        // Create initial payment using repository
+        const payment = await this._paymentRepository.create({
+            tenantId: data.tenantId,
+            memberId: data.memberId,
+            amountCents: data.amountCents,
+            dueDate: dueDate,
+            description: data.description || null,
+            status: PaymentStatus.PENDING,
+            retryCount: 0,
+            gatewayPaymentId: null,
+            gatewayInvoiceUrl: null,
+            lastRetryAt: null,
+            markedAsPaidBy: null,
+            markedAsPaidAt: null,
+            paymentDate: null,
+            idempotencyKey: data.idempotencyKey || null
+        });
 
-            let gatewayPaymentId: string | null = null;
-            let gatewayInvoiceUrl: string | null = null;
-            let finalStatus: string = PaymentStatus.PENDING;
-            let retryCount = 0;
+        let gatewayPaymentId: string | null = null;
+        let gatewayInvoiceUrl: string | null = null;
+        let finalStatus: string = PaymentStatus.PENDING;
+        let retryCount = 0;
 
-            if (member?.gatewayCustomerId && this._gatewayConfigRepository) {
-                const gatewayConfig = await this._gatewayConfigRepository.findByTenantId(data.tenantId);
+        if (member?.gatewayCustomerId && this._gatewayConfigRepository) {
+            const gatewayConfig = await this._gatewayConfigRepository.findByTenantId(data.tenantId);
 
-                if (gatewayConfig && gatewayConfig.isActive) {
-                    try {
-                        const gateway = PaymentGatewayFactory.createPaymentOperations({
-                            provider: gatewayConfig.provider,
-                            apiKey: gatewayConfig.apiKey,
-                            environment: gatewayConfig.environment
-                        });
+            if (gatewayConfig && gatewayConfig.isActive) {
+                try {
+                    const gateway = PaymentGatewayFactory.createPaymentOperations({
+                        provider: gatewayConfig.provider,
+                        apiKey: gatewayConfig.apiKey,
+                        environment: gatewayConfig.environment
+                    });
 
-                        const paymentData: CreatePaymentData = {
-                            customerId: member.gatewayCustomerId,
-                            billingType: this.mapPaymentMethodToBillingType(member.paymentMethod),
-                            value: data.amountCents / 100,
-                            dueDate: dueDate.toISOString().split('T')[0]!
-                        };
+                    const paymentData: CreatePaymentData = {
+                        customerId: member.gatewayCustomerId,
+                        billingType: this.mapPaymentMethodToBillingType(member.paymentMethod),
+                        value: data.amountCents / 100,
+                        dueDate: dueDate.toISOString().split('T')[0]!
+                    };
 
-                        if (data.description) {
-                            paymentData.description = data.description;
-                        }
-
-                        const gatewayResponse = await retryWithBackoff(
-                            () => gateway.createPayment(paymentData)
-                        );
-
-                        gatewayPaymentId = gatewayResponse.id;
-                        gatewayInvoiceUrl = gatewayResponse.invoiceUrl;
-                    } catch (error) {
-                        console.error('Erro ao criar pagamento no gateway apos retry:', error);
-                        finalStatus = PaymentStatus.GATEWAY_PENDING;
-                        retryCount = 3;
+                    if (data.description) {
+                        paymentData.description = data.description;
                     }
+
+                    const gatewayResponse = await retryWithBackoff(
+                        () => gateway.createPayment(paymentData)
+                    );
+
+                    gatewayPaymentId = gatewayResponse.id;
+                    gatewayInvoiceUrl = gatewayResponse.invoiceUrl;
+                } catch (error) {
+                    console.error('Erro ao criar pagamento no gateway apos retry:', error);
+                    finalStatus = PaymentStatus.GATEWAY_PENDING;
+                    retryCount = 3;
                 }
             }
+        }
 
-            return await tx.payment.update({
-                where: { id: payment.id },
-                data: {
-                    gatewayPaymentId,
-                    gatewayInvoiceUrl,
-                    status: finalStatus as any,
-                    retryCount,
-                    lastRetryAt: retryCount > 0 ? new Date() : null,
-                    ...(data.idempotencyKey && { idempotencyKey: data.idempotencyKey })
-                }
-            });
+        // Update payment with gateway information using repository
+        const result = await this._paymentRepository.update(payment.id, data.tenantId, {
+            gatewayPaymentId,
+            gatewayInvoiceUrl,
+            status: finalStatus as any,
+            retryCount,
+            lastRetryAt: retryCount > 0 ? new Date() : null
         });
 
         if (data.idempotencyKey) {

@@ -23,21 +23,25 @@ class WellhubController {
                 return res.status(404).json({ error: 'Configuração não encontrada' });
             }
 
-            // Validate webhook signature - MANDATORY if webhookSecret is configured
-            if (config.webhookSecret) {
-                if (!signature) {
-                    console.warn(`[SECURITY] Webhook signature missing for gym ${event_data.gym.id}`);
-                    return res.status(401).json({ error: 'Assinatura do webhook obrigatória' });
-                }
+            // [TM-001] MANDATORY webhook signature validation
+            if (!config.webhookSecret) {
+                console.error(`[SECURITY][TM-001] Webhook rejected: webhookSecret not configured for gym ${event_data.gym.id}`);
+                return res.status(401).json({
+                    error: 'Webhook authentication not configured',
+                    details: 'Contact support to configure webhook signature validation'
+                });
+            }
 
-                const gateway = getWellhubGateway();
-                const isValid = gateway.validateWebhookSignature(req.body, signature, config.webhookSecret);
-                if (!isValid) {
-                    console.warn(`[SECURITY] Invalid webhook signature for gym ${event_data.gym.id}`);
-                    return res.status(401).json({ error: 'Assinatura do webhook inválida' });
-                }
-            } else {
-                console.warn(`[SECURITY] Webhook received without signature validation for gym ${event_data.gym.id} - consider configuring webhookSecret`);
+            if (!signature) {
+                console.warn(`[SECURITY][TM-001] Webhook signature missing for gym ${event_data.gym.id}`);
+                return res.status(401).json({ error: 'Assinatura do webhook obrigatória' });
+            }
+
+            const gateway = getWellhubGateway();
+            const isValid = gateway.validateWebhookSignature(req.body, signature, config.webhookSecret);
+            if (!isValid) {
+                console.warn(`[SECURITY][TM-001] Invalid webhook signature for gym ${event_data.gym.id}`);
+                return res.status(401).json({ error: 'Assinatura do webhook inválida' });
             }
 
             // Create user + checkin (PENDING)

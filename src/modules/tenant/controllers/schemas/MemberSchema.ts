@@ -18,7 +18,6 @@ const CreditCardSchema = object({
 });
 
 export const CreateMemberSchema = object({
-    tenantId: string().uuid('ID do tenant invalido').required('Tenant ID e obrigatorio'),
     name: string().min(2, 'Nome deve ter no minimo 2 caracteres').required('Nome e obrigatorio'),
     cpf: string().length(11, 'CPF deve ter 11 digitos').required('CPF e obrigatorio'),
     birthDate: string()

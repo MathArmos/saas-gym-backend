@@ -46,13 +46,18 @@ export class InMemoryGatewayConfigRepository implements IGatewayConfigRepository
             throw new Error('Gateway config not found');
         }
 
+        const existing = this.configs[index];
+        if (!existing) {
+            throw new Error('Gateway config not found');
+        }
+
         this.configs[index] = {
-            ...this.configs[index],
+            ...existing,
             ...data,
             updatedAt: new Date()
         };
 
-        return this.configs[index];
+        return this.configs[index]!;
     }
 
     async updateValidation(
@@ -64,16 +69,21 @@ export class InMemoryGatewayConfigRepository implements IGatewayConfigRepository
             throw new Error('Gateway config not found');
         }
 
+        const existing = this.configs[index];
+        if (!existing) {
+            throw new Error('Gateway config not found');
+        }
+
         this.configs[index] = {
-            ...this.configs[index],
-            accountName: data.accountName || this.configs[index].accountName,
-            accountEmail: data.accountEmail || this.configs[index].accountEmail,
-            accountId: data.accountId || this.configs[index].accountId,
+            ...existing,
+            accountName: data.accountName ?? existing.accountName ?? null,
+            accountEmail: data.accountEmail ?? existing.accountEmail ?? null,
+            accountId: data.accountId ?? existing.accountId ?? null,
             lastValidatedAt: new Date(),
             updatedAt: new Date()
         };
 
-        return this.configs[index];
+        return this.configs[index]!;
     }
 
     async delete(tenantId: string): Promise<void> {

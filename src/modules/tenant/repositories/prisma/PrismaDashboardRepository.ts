@@ -221,7 +221,10 @@ class PrismaDashboardRepository implements IDashboardRepository {
         // Get plan names
         const planIds = membersByPlan.map(m => m.planId);
         const plans = await prisma.plan.findMany({
-            where: { id: { in: planIds } },
+            where: {
+                id: { in: planIds },
+                tenantId  // [TM-002] Defense-in-depth: ensure plans belong to correct tenant
+            },
             select: { id: true, name: true }
         });
 

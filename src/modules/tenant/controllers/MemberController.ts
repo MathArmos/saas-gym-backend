@@ -21,8 +21,14 @@ class MemberController {
 
             await CreateMemberSchema.validate(req.body);
 
+            // IDOR Protection: Inject tenantId from JWT, ignore any tenantId from body
+            const memberData = {
+                ...req.body,
+                tenantId: userTenantId
+            };
+
             const memberService = getMemberService();
-            const result = await memberService.createMember(req.body, undefined);
+            const result = await memberService.createMember(memberData, undefined);
 
             console.log(`[SECURITY] Member created: ${result.id} by user ${req.user?.id} in tenant ${userTenantId}`);
 
