@@ -1,4 +1,5 @@
 import request from 'supertest';
+import jwt from 'jsonwebtoken';
 import app from '../../../app.js';
 
 import {
@@ -61,6 +62,15 @@ describe('Dashboard Integration Tests', () => {
 
     const currentYear = new Date().getFullYear();
     const currentMonth = new Date().getMonth() + 1;
+
+    // Helper to generate JWT tokens
+    const generateToken = (role: string = 'ADMIN', tenantId: string = TEST_TENANT_ID) => {
+        return jwt.sign(
+            { sub: 'test-user-id', email: 'test@test.com', role, tenantId },
+            process.env.JWT_SECRET || 'test-secret',
+            { expiresIn: '1h' }
+        );
+    };
 
     beforeAll(async () => {
         // Initialize repositories
@@ -224,8 +234,10 @@ describe('Dashboard Integration Tests', () => {
             // Create pending payment
             await createPayment(memberId3, 25000, PaymentStatus.PENDING, thisMonthDate);
 
+            const token = generateToken();
             const response = await request(app)
                 .get(SUMMARY_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .query({ tenantId: TEST_TENANT_ID });
 
             expect(response.status).toBe(200);
@@ -251,8 +263,10 @@ describe('Dashboard Integration Tests', () => {
             await createPayment(memberId3, 10000, PaymentStatus.CONFIRMED, thisMonthDate, thisMonthDate);
             await createPayment(memberId1, 10000, PaymentStatus.CONFIRMED, thisMonthDate, thisMonthDate);
 
+            const token = generateToken();
             const response = await request(app)
                 .get(SUMMARY_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .query({ tenantId: TEST_TENANT_ID });
 
             expect(response.status).toBe(200);
@@ -260,8 +274,10 @@ describe('Dashboard Integration Tests', () => {
         });
 
         it('should return zeros when no payments exist', async () => {
+            const token = generateToken();
             const response = await request(app)
                 .get(SUMMARY_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .query({ tenantId: TEST_TENANT_ID });
 
             expect(response.status).toBe(200);
@@ -270,16 +286,18 @@ describe('Dashboard Integration Tests', () => {
             expect(response.body.delinquencyRate).toBe(0);
         });
 
-        it('should return 400 when tenantId is not provided', async () => {
+        it('should return 401 when auth token is not provided', async () => {
             const response = await request(app).get(SUMMARY_URL);
 
-            expect(response.status).toBe(400);
+            expect(response.status).toBe(401);
             expect(response.body).toHaveProperty('error');
         });
 
         it('should accept year and month parameters', async () => {
+            const token = generateToken();
             const response = await request(app)
                 .get(SUMMARY_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .query({
                     tenantId: TEST_TENANT_ID,
                     year: currentYear,
@@ -292,8 +310,10 @@ describe('Dashboard Integration Tests', () => {
         });
 
         it('should return 400 for invalid month', async () => {
+            const token = generateToken();
             const response = await request(app)
                 .get(SUMMARY_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .query({
                     tenantId: TEST_TENANT_ID,
                     month: 13
@@ -323,8 +343,10 @@ describe('Dashboard Integration Tests', () => {
                 (p as any).paymentDate = thisMonthDate;
             }
 
+            const token = generateToken();
             const response = await request(app)
                 .get(SUMMARY_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .query({ tenantId: TEST_TENANT_ID });
 
             expect(response.status).toBe(200);
@@ -337,8 +359,10 @@ describe('Dashboard Integration Tests', () => {
     // =========================================================================
     describe('GET /api/tenant/dashboard/charts', () => {
         it('should return all chart data', async () => {
+            const token = generateToken();
             const response = await request(app)
                 .get(CHARTS_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .query({ tenantId: TEST_TENANT_ID });
 
             expect(response.status).toBe(200);
@@ -357,8 +381,10 @@ describe('Dashboard Integration Tests', () => {
         });
 
         it('should return members by plan distribution', async () => {
+            const token = generateToken();
             const response = await request(app)
                 .get(CHARTS_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .query({ tenantId: TEST_TENANT_ID });
 
             expect(response.status).toBe(200);
@@ -374,8 +400,10 @@ describe('Dashboard Integration Tests', () => {
         });
 
         it('should return payment method distribution', async () => {
+            const token = generateToken();
             const response = await request(app)
                 .get(CHARTS_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .query({ tenantId: TEST_TENANT_ID });
 
             expect(response.status).toBe(200);
@@ -397,8 +425,10 @@ describe('Dashboard Integration Tests', () => {
                 revenueCents: 100000
             });
 
+            const token = generateToken();
             const response = await request(app)
                 .get(CHARTS_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .query({ tenantId: TEST_TENANT_ID });
 
             expect(response.status).toBe(200);
@@ -415,8 +445,10 @@ describe('Dashboard Integration Tests', () => {
         });
 
         it('should accept custom date range', async () => {
+            const token = generateToken();
             const response = await request(app)
                 .get(CHARTS_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .query({
                     tenantId: TEST_TENANT_ID,
                     startDate: `${currentYear}-01`,
@@ -432,8 +464,10 @@ describe('Dashboard Integration Tests', () => {
         });
 
         it('should return 400 for invalid date format', async () => {
+            const token = generateToken();
             const response = await request(app)
                 .get(CHARTS_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .query({
                     tenantId: TEST_TENANT_ID,
                     startDate: '2024/01'
@@ -444,8 +478,10 @@ describe('Dashboard Integration Tests', () => {
         });
 
         it('should return 400 when startDate is after endDate', async () => {
+            const token = generateToken();
             const response = await request(app)
                 .get(CHARTS_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .query({
                     tenantId: TEST_TENANT_ID,
                     startDate: '2024-12',
@@ -457,8 +493,10 @@ describe('Dashboard Integration Tests', () => {
         });
 
         it('should return 400 when period exceeds 24 months', async () => {
+            const token = generateToken();
             const response = await request(app)
                 .get(CHARTS_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .query({
                     tenantId: TEST_TENANT_ID,
                     startDate: '2022-01',
@@ -469,10 +507,10 @@ describe('Dashboard Integration Tests', () => {
             expect(response.body).toHaveProperty('error');
         });
 
-        it('should return 400 when tenantId is not provided', async () => {
+        it('should return 401 when auth token is not provided', async () => {
             const response = await request(app).get(CHARTS_URL);
 
-            expect(response.status).toBe(400);
+            expect(response.status).toBe(401);
             expect(response.body).toHaveProperty('error');
         });
 
@@ -480,8 +518,10 @@ describe('Dashboard Integration Tests', () => {
             // Clear all members to have no data
             memberRepository.clear();
 
+            const token = generateToken();
             const response = await request(app)
                 .get(CHARTS_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .query({ tenantId: TEST_TENANT_ID });
 
             expect(response.status).toBe(200);

@@ -149,7 +149,7 @@ describe('SaasSubscription Integration Tests', () => {
     // Generate SUPER_ADMIN token for authenticated requests
     const generateToken = (role: string = 'SUPER_ADMIN') => {
         return jwt.sign(
-            { id: 'test-admin-id', email: 'admin@test.com', role },
+            { sub: 'test-admin-id', email: 'admin@test.com', role },
             process.env.JWT_SECRET || 'test-secret',
             { expiresIn: '1h' }
         );
@@ -247,7 +247,8 @@ describe('SaasSubscription Integration Tests', () => {
             expect(response.body).toHaveProperty('id');
             expect(response.body.tenantId).toBe(createdTenantId);
             expect(response.body.planId).toBe(createdPlanId);
-            expect(response.body.status).toBe('PENDING');
+            // When gateway creation succeeds, subscription should be ACTIVE
+            expect(response.body.status).toBe('ACTIVE');
             expect(response.body).toHaveProperty('gatewaySubscriptionId');
             expect(response.body.gatewaySubscriptionId).toMatch(/^sub_mock_/);
 

@@ -18,7 +18,7 @@ describe('Wellhub Security Tests', () => {
 
     const generateToken = (role: string, tenantId?: string) => {
         return jwt.sign(
-            { id: 'test-user-id', email: 'test@test.com', role, tenantId },
+            { sub: 'test-user-id', email: 'test@test.com', role, tenantId },
             process.env.JWT_SECRET || 'test-secret',
             { expiresIn: '1h' }
         );

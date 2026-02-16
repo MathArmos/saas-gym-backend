@@ -19,6 +19,10 @@ describe('Payment (Tenant) Integration Tests', () => {
     const ADMIN_USER_ID = '990e8400-e29b-41d4-a716-446655440004';
     const ANOTHER_ADMIN_ID = 'aa0e8400-e29b-41d4-a716-446655440005';
     let createdPaymentId: string;
+    let idempotencyCounter = 0;
+
+    // Helper to generate unique idempotency key
+    const getIdempotencyKey = () => `test-idempotency-${Date.now()}-${++idempotencyCounter}`;
 
     let paymentRepository: InMemoryPaymentRepository;
 
@@ -82,6 +86,7 @@ describe('Payment (Tenant) Integration Tests', () => {
             const response = await request(app)
                 .post(BASE_URL)
                 .set('Authorization', `Bearer ${adminToken}`)
+                .set('x-idempotency-key', getIdempotencyKey())
                 .send(validPayment);
 
             expect(response.status).toBe(201);
@@ -103,6 +108,7 @@ describe('Payment (Tenant) Integration Tests', () => {
             const response = await request(app)
                 .post(BASE_URL)
                 .set('Authorization', `Bearer ${adminToken}`)
+                .set('x-idempotency-key', getIdempotencyKey())
                 .send(paymentWithoutDesc);
 
             expect(response.status).toBe(201);
@@ -113,6 +119,7 @@ describe('Payment (Tenant) Integration Tests', () => {
             const response = await request(app)
                 .post(BASE_URL)
                 .set('Authorization', `Bearer ${adminToken}`)
+                .set('x-idempotency-key', getIdempotencyKey())
                 .send({});
 
             expect(response.status).toBe(400);
@@ -123,6 +130,7 @@ describe('Payment (Tenant) Integration Tests', () => {
             const response = await request(app)
                 .post(BASE_URL)
                 .set('Authorization', `Bearer ${adminToken}`)
+                .set('x-idempotency-key', getIdempotencyKey())
                 .send({ ...validPayment, amountCents: 0 });
 
             expect(response.status).toBe(400);
@@ -134,6 +142,7 @@ describe('Payment (Tenant) Integration Tests', () => {
             const response = await request(app)
                 .post(BASE_URL)
                 .set('Authorization', `Bearer ${adminToken}`)
+                .set('x-idempotency-key', getIdempotencyKey())
                 .send({ ...validPayment, amountCents: -100 });
 
             expect(response.status).toBe(400);
@@ -144,6 +153,7 @@ describe('Payment (Tenant) Integration Tests', () => {
             const response = await request(app)
                 .post(BASE_URL)
                 .set('Authorization', `Bearer ${adminToken}`)
+                .set('x-idempotency-key', getIdempotencyKey())
                 .send({ ...validPayment, dueDate: getPastDate(7) });
 
             expect(response.status).toBe(400);
@@ -155,11 +165,13 @@ describe('Payment (Tenant) Integration Tests', () => {
             await request(app)
                 .post(BASE_URL)
                 .set('Authorization', `Bearer ${adminToken}`)
+                .set('x-idempotency-key', getIdempotencyKey())
                 .send(validPayment);
 
             const response = await request(app)
                 .post(BASE_URL)
                 .set('Authorization', `Bearer ${adminToken}`)
+                .set('x-idempotency-key', getIdempotencyKey())
                 .send({ ...validPayment, description: 'Mensalidade Fevereiro' });
 
             expect(response.status).toBe(201);
@@ -174,6 +186,7 @@ describe('Payment (Tenant) Integration Tests', () => {
             await request(app)
                 .post(BASE_URL)
                 .set('Authorization', `Bearer ${adminToken}`)
+                .set('x-idempotency-key', getIdempotencyKey())
                 .send(validPayment);
         });
 
@@ -204,6 +217,7 @@ describe('Payment (Tenant) Integration Tests', () => {
             const createResponse = await request(app)
                 .post(BASE_URL)
                 .set('Authorization', `Bearer ${adminToken}`)
+                .set('x-idempotency-key', getIdempotencyKey())
                 .send({ ...validPayment, description: 'Payment to cancel' });
 
             await request(app)
@@ -236,6 +250,7 @@ describe('Payment (Tenant) Integration Tests', () => {
             await request(app)
                 .post(BASE_URL)
                 .set('Authorization', `Bearer ${adminToken}`)
+                .set('x-idempotency-key', getIdempotencyKey())
                 .send({
                     ...validPayment,
                     memberId: OTHER_MEMBER_ID,
@@ -257,6 +272,7 @@ describe('Payment (Tenant) Integration Tests', () => {
             await request(app)
                 .post(BASE_URL)
                 .set('Authorization', `Bearer ${otherTenantToken}`)
+                .set('x-idempotency-key', getIdempotencyKey())
                 .send(validPayment);
 
             const response = await request(app)
@@ -277,8 +293,10 @@ describe('Payment (Tenant) Integration Tests', () => {
             const response = await request(app)
                 .post(BASE_URL)
                 .set('Authorization', `Bearer ${adminToken}`)
+                .set('x-idempotency-key', getIdempotencyKey())
                 .send(validPayment);
-            createdPaymentId = response.body.id;
+            // Handle both 201 (response.body.id) and 202 (response.body.payment.id)
+            createdPaymentId = response.body.id || response.body.payment?.id;
         });
 
         it('should return payment by ID', async () => {
@@ -320,10 +338,12 @@ describe('Payment (Tenant) Integration Tests', () => {
             await request(app)
                 .post(BASE_URL)
                 .set('Authorization', `Bearer ${adminToken}`)
+                .set('x-idempotency-key', getIdempotencyKey())
                 .send(validPayment);
             await request(app)
                 .post(BASE_URL)
                 .set('Authorization', `Bearer ${adminToken}`)
+                .set('x-idempotency-key', getIdempotencyKey())
                 .send({
                     ...validPayment,
                     description: 'Second payment'
@@ -362,8 +382,10 @@ describe('Payment (Tenant) Integration Tests', () => {
             const response = await request(app)
                 .post(BASE_URL)
                 .set('Authorization', `Bearer ${adminToken}`)
+                .set('x-idempotency-key', getIdempotencyKey())
                 .send(validPayment);
-            createdPaymentId = response.body.id;
+            // Handle both 201 (response.body.id) and 202 (response.body.payment.id)
+            createdPaymentId = response.body.id || response.body.payment?.id;
         });
 
         it('should update payment with valid data', async () => {
@@ -458,8 +480,10 @@ describe('Payment (Tenant) Integration Tests', () => {
             const response = await request(app)
                 .post(BASE_URL)
                 .set('Authorization', `Bearer ${adminToken}`)
+                .set('x-idempotency-key', getIdempotencyKey())
                 .send(validPayment);
-            createdPaymentId = response.body.id;
+            // Handle both 201 (response.body.id) and 202 (response.body.payment.id)
+            createdPaymentId = response.body.id || response.body.payment?.id;
         });
 
         it('should mark payment as paid', async () => {
@@ -540,8 +564,10 @@ describe('Payment (Tenant) Integration Tests', () => {
             const response = await request(app)
                 .post(BASE_URL)
                 .set('Authorization', `Bearer ${adminToken}`)
+                .set('x-idempotency-key', getIdempotencyKey())
                 .send(validPayment);
-            createdPaymentId = response.body.id;
+            // Handle both 201 (response.body.id) and 202 (response.body.payment.id)
+            createdPaymentId = response.body.id || response.body.payment?.id;
         });
 
         it('should cancel the payment', async () => {
@@ -624,8 +650,10 @@ describe('Payment (Tenant) Integration Tests', () => {
             const response = await request(app)
                 .post(BASE_URL)
                 .set('Authorization', `Bearer ${adminToken}`)
+                .set('x-idempotency-key', getIdempotencyKey())
                 .send(validPayment);
-            createdPaymentId = response.body.id;
+            // Handle both 201 (response.body.id) and 202 (response.body.payment.id)
+            createdPaymentId = response.body.id || response.body.payment?.id;
         });
 
         it('should return 400 when payment has no gatewayPaymentId', async () => {

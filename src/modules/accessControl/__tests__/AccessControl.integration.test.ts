@@ -106,6 +106,41 @@ describe('AccessControl Integration Tests', () => {
     setAccessLogRepository(accessLogRepository);
     setAccessControlDevice(mockDevice);
 
+    // Create test tenant in database
+    await prisma.tenant.create({
+      data: {
+        id: TEST_TENANT_ID,
+        name: 'Test Tenant',
+        slug: 'test-tenant',
+        cnpj: '12345678000199',
+        email: 'tenant@test.com',
+        phone: '11999999999',
+      },
+    });
+
+    // Create test modality in database
+    const testModality = await prisma.modality.create({
+      data: {
+        tenantId: TEST_TENANT_ID,
+        name: 'Test Modality',
+        isActive: true,
+      },
+    });
+
+    // Create test plan in database
+    await prisma.plan.create({
+      data: {
+        id: '123',
+        tenantId: TEST_TENANT_ID,
+        name: 'Test Plan',
+        description: 'Test Plan Description',
+        priceCents: 10000,
+        interval: 'MONTHLY',
+        modalityId: testModality.id,
+        isActive: true,
+      },
+    });
+
     // Create test member in database
     const testMember = await prisma.member.create({
       data: {
@@ -148,9 +183,12 @@ describe('AccessControl Integration Tests', () => {
   });
 
   afterAll(async () => {
-    // Cleanup test data
+    // Cleanup test data (order matters due to foreign keys)
     await prisma.member.deleteMany({ where: { tenantId: TEST_TENANT_ID } });
     await prisma.accessControlDevice.deleteMany({ where: { tenantId: TEST_TENANT_ID } });
+    await prisma.plan.deleteMany({ where: { tenantId: TEST_TENANT_ID } });
+    await prisma.modality.deleteMany({ where: { tenantId: TEST_TENANT_ID } });
+    await prisma.tenant.delete({ where: { id: TEST_TENANT_ID } });
     await prisma.$disconnect();
     resetAccessControlFactory();
   });

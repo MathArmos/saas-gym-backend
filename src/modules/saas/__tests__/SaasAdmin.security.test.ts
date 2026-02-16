@@ -20,7 +20,7 @@ describe('SaasAdmin Security Tests - Authentication & Authorization', () => {
     // Mock tokens
     const generateToken = (role: string, id: string = 'test-user-id') => {
         return jwt.sign(
-            { id, email: 'test@example.com', role },
+            { sub: id, email: 'test@example.com', role },
             process.env.JWT_SECRET || 'test-secret',
             { expiresIn: '1h' }
         );
@@ -30,10 +30,22 @@ describe('SaasAdmin Security Tests - Authentication & Authorization', () => {
     const supportToken = generateToken('SUPPORT', 'support-id');
     const unauthorizedToken = generateToken('DEVELOPER', 'dev-id');
 
-    beforeAll(() => {
+    beforeAll(async () => {
         // Create and inject in-memory repository
         adminRepository = new InMemorySaasAdminRepository();
         setSaasAdminRepository(adminRepository);
+
+        // Create the super admin for self-archival test
+        await adminRepository.create({
+            id: 'super-admin-id',
+            email: 'superadmin@test.com',
+            password: 'hashed-password',
+            name: 'Super Admin',
+            role: 'SUPER_ADMIN',
+            isActive: true,
+            createdAt: new Date(),
+            updatedAt: new Date()
+        });
     });
 
     afterAll(() => {

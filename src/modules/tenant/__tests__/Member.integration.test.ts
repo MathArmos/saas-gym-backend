@@ -1,12 +1,15 @@
 import request from 'supertest';
 import app from '../../../app.js';
+import jwt from 'jsonwebtoken';
 
 import {
     setMemberRepository,
     setPlanRepository as setMemberPlanRepository,
     resetMemberFactory,
-    useInMemoryRepository as useMemberInMemory
+    useInMemoryRepository as useMemberInMemory,
+    setMemberGatewayAdapter
 } from '../factories/MemberServiceFactory.js';
+import { IMemberPaymentGateway } from '../services/MemberService.js';
 
 import {
     setPlanRepository,
@@ -22,6 +25,20 @@ import InMemoryMemberRepository from '../repositories/in-memory/InMemoryMemberRe
 import InMemoryPlanRepository from '../repositories/in-memory/InMemoryPlanRepository.js';
 import InMemoryModalityRepository from '../repositories/in-memory/InMemoryModalityRepository.js';
 
+// Mock do gateway adapter
+class MockMemberGatewayAdapter implements IMemberPaymentGateway {
+    async createCustomerAndSubscription(
+        member: any,
+        plan: any,
+        gateway: any
+    ): Promise<{ customerId: string; subscriptionId: string }> {
+        return {
+            customerId: 'mock-customer-id',
+            subscriptionId: 'mock-subscription-id'
+        };
+    }
+}
+
 describe('Member (Tenant) Integration Tests', () => {
     const BASE_URL = '/api/tenant/members';
     const TEST_TENANT_ID = '550e8400-e29b-41d4-a716-446655440000';
@@ -34,14 +51,20 @@ describe('Member (Tenant) Integration Tests', () => {
     let planRepository: InMemoryPlanRepository;
     let modalityRepository: InMemoryModalityRepository;
 
+    // Helper to generate JWT tokens
+    const generateToken = (role: string = 'ADMIN', tenantId: string = TEST_TENANT_ID) => {
+        return jwt.sign(
+            { sub: 'test-user-id', email: 'test@test.com', role, tenantId },
+            process.env.JWT_SECRET || 'test-secret',
+            { expiresIn: '1h' }
+        );
+    };
+
     const validModality = {
-        tenantId: TEST_TENANT_ID,
-        name: 'Musculação',
-        description: 'Treino de musculação'
+        name: 'Musculação'
     };
 
     const validPlan = {
-        tenantId: TEST_TENANT_ID,
         name: 'Plano Mensal',
         description: 'Acesso completo mensal',
         priceCents: 15000,
@@ -50,7 +73,6 @@ describe('Member (Tenant) Integration Tests', () => {
     };
 
     const validMember = {
-        tenantId: TEST_TENANT_ID,
         name: 'João Silva',
         cpf: '12345678901',
         birthDate: '1990-01-01',
@@ -71,16 +93,20 @@ describe('Member (Tenant) Integration Tests', () => {
         setMemberPlanRepository(planRepository); // For MemberService
         setPlanRepository(planRepository); // For PlanService
         setModalityRepository(modalityRepository);
+        setMemberGatewayAdapter(new MockMemberGatewayAdapter()); // Mock payment gateway
 
         // Create modality
+        const token = generateToken();
         const modalityResponse = await request(app)
             .post('/api/tenant/modalities')
+            .set('Authorization', `Bearer ${token}`)
             .send(validModality);
         modalityId = modalityResponse.body.id;
 
         // Create plan
         const planResponse = await request(app)
             .post('/api/tenant/plans')
+            .set('Authorization', `Bearer ${token}`)
             .send({ ...validPlan, modalityId });
         planId = planResponse.body.id;
     });
@@ -100,8 +126,10 @@ describe('Member (Tenant) Integration Tests', () => {
     // =========================================================================
     describe('POST /api/tenant/members', () => {
         it('should create a new member with valid data', async () => {
+            const token = generateToken();
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .send({ ...validMember, planId });
 
             expect(response.status).toBe(201);
@@ -117,10 +145,12 @@ describe('Member (Tenant) Integration Tests', () => {
         });
 
         it('should return 409 when creating member with duplicate email', async () => {
-            await request(app).post(BASE_URL).send({ ...validMember, planId });
+            const token = generateToken();
+            await request(app).post(BASE_URL).set('Authorization', `Bearer ${token}`).send({ ...validMember, planId });
 
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .send({ ...validMember, planId, cpf: '98765432100' });
 
             expect(response.status).toBe(409);
@@ -129,10 +159,12 @@ describe('Member (Tenant) Integration Tests', () => {
         });
 
         it('should return 409 when creating member with duplicate CPF', async () => {
-            await request(app).post(BASE_URL).send({ ...validMember, planId });
+            const token = generateToken();
+            await request(app).post(BASE_URL).set('Authorization', `Bearer ${token}`).send({ ...validMember, planId });
 
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .send({ ...validMember, planId, email: 'outro@email.com' });
 
             expect(response.status).toBe(409);
@@ -141,8 +173,10 @@ describe('Member (Tenant) Integration Tests', () => {
         });
 
         it('should return 404 when plan does not exist', async () => {
+            const token = generateToken();
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .send({ ...validMember, planId: '00000000-0000-0000-0000-000000000000' });
 
             expect(response.status).toBe(404);
@@ -151,8 +185,10 @@ describe('Member (Tenant) Integration Tests', () => {
         });
 
         it('should return 400 when required fields are missing', async () => {
+            const token = generateToken();
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .send({ name: 'Test' });
 
             expect(response.status).toBe(400);
@@ -173,8 +209,10 @@ describe('Member (Tenant) Integration Tests', () => {
                 serialCatraca: 'CAT001'
             };
 
+            const token = generateToken();
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .send(memberWithOptionals);
 
             expect(response.status).toBe(201);
@@ -184,7 +222,8 @@ describe('Member (Tenant) Integration Tests', () => {
         });
 
         it('should return 409 when creating member with duplicate serialCatraca', async () => {
-            await request(app).post(BASE_URL).send({ 
+            const token = generateToken();
+            await request(app).post(BASE_URL).set('Authorization', `Bearer ${token}`).send({ 
                 ...validMember, 
                 planId,
                 serialCatraca: 'CAT001' 
@@ -192,6 +231,7 @@ describe('Member (Tenant) Integration Tests', () => {
 
             const response = await request(app)
                 .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .send({ 
                     ...validMember, 
                     planId,
@@ -206,27 +246,30 @@ describe('Member (Tenant) Integration Tests', () => {
         });
 
         it('should allow creating member in different tenant with same email', async () => {
-            await request(app).post(BASE_URL).send({ ...validMember, planId });
+            const token = generateToken();
+            await request(app).post(BASE_URL).set('Authorization', `Bearer ${token}`).send({ ...validMember, planId });
 
-            // Create modality and plan for other tenant
+            // Create modality and plan for other tenant (using token for OTHER_TENANT_ID)
+            const otherToken = generateToken('ADMIN', OTHER_TENANT_ID);
             const otherModalityResponse = await request(app)
                 .post('/api/tenant/modalities')
-                .send({ ...validModality, tenantId: OTHER_TENANT_ID });
+                .set('Authorization', `Bearer ${otherToken}`)
+                .send(validModality);
 
             const otherPlanResponse = await request(app)
                 .post('/api/tenant/plans')
-                .send({ 
-                    ...validPlan, 
-                    tenantId: OTHER_TENANT_ID, 
-                    modalityId: otherModalityResponse.body.id 
+                .set('Authorization', `Bearer ${otherToken}`)
+                .send({
+                    ...validPlan,
+                    modalityId: otherModalityResponse.body.id
                 });
 
             const response = await request(app)
                 .post(BASE_URL)
-                .send({ 
-                    ...validMember, 
-                    tenantId: OTHER_TENANT_ID, 
-                    planId: otherPlanResponse.body.id 
+                .set('Authorization', `Bearer ${otherToken}`)
+                .send({
+                    ...validMember,
+                    planId: otherPlanResponse.body.id
                 });
 
             expect(response.status).toBe(201);
@@ -239,12 +282,15 @@ describe('Member (Tenant) Integration Tests', () => {
     // =========================================================================
     describe('GET /api/tenant/members', () => {
         beforeEach(async () => {
-            await request(app).post(BASE_URL).send({ ...validMember, planId });
+            const token = generateToken();
+            await request(app).post(BASE_URL).set('Authorization', `Bearer ${token}`).send({ ...validMember, planId });
         });
 
         it('should return list of active members for tenant', async () => {
+            const token = generateToken();
             const response = await request(app)
                 .get(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .query({ tenantId: TEST_TENANT_ID });
 
             expect(response.status).toBe(200);
@@ -255,39 +301,42 @@ describe('Member (Tenant) Integration Tests', () => {
         });
 
         it('should return empty array when no members exist for tenant', async () => {
+            // Use token from OTHER tenant (no members created there)
+            const otherToken = generateToken('ADMIN', OTHER_TENANT_ID);
             const response = await request(app)
                 .get(BASE_URL)
-                .query({ tenantId: '770e8400-e29b-41d4-a716-446655440002' });
+                .set('Authorization', `Bearer ${otherToken}`);
 
             expect(response.status).toBe(200);
             expect(Array.isArray(response.body)).toBe(true);
             expect(response.body.length).toBe(0);
         });
 
-        it('should return 400 when tenantId is not provided', async () => {
+        it('should return 401 when auth token is not provided', async () => {
             const response = await request(app).get(BASE_URL);
 
-            expect(response.status).toBe(400);
+            expect(response.status).toBe(401);
             expect(response.body).toHaveProperty('error');
-            expect(response.body.error).toContain('tenantId');
         });
 
         it('should not return members from other tenants', async () => {
+            const token = generateToken();
+            const otherToken = generateToken('ADMIN', OTHER_TENANT_ID);
             const otherModalityResponse = await request(app)
                 .post('/api/tenant/modalities')
-                .send({ ...validModality, tenantId: OTHER_TENANT_ID });
+                .set('Authorization', `Bearer ${otherToken}`)
+                .send(validModality);
 
             const otherPlanResponse = await request(app)
                 .post('/api/tenant/plans')
-                .send({ 
-                    ...validPlan, 
-                    tenantId: OTHER_TENANT_ID, 
-                    modalityId: otherModalityResponse.body.id 
+                .set('Authorization', `Bearer ${otherToken}`)
+                .send({
+                    ...validPlan,
+                    modalityId: otherModalityResponse.body.id
                 });
 
-            await request(app).post(BASE_URL).send({
+            await request(app).post(BASE_URL).set('Authorization', `Bearer ${otherToken}`).send({
                 ...validMember,
-                tenantId: OTHER_TENANT_ID,
                 email: 'outro@email.com',
                 cpf: '98765432100',
                 planId: otherPlanResponse.body.id
@@ -295,6 +344,7 @@ describe('Member (Tenant) Integration Tests', () => {
 
             const response = await request(app)
                 .get(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .query({ tenantId: TEST_TENANT_ID });
 
             expect(response.status).toBe(200);
@@ -308,13 +358,16 @@ describe('Member (Tenant) Integration Tests', () => {
     // =========================================================================
     describe('GET /api/tenant/members/:id', () => {
         beforeEach(async () => {
-            const response = await request(app).post(BASE_URL).send({ ...validMember, planId });
+            const token = generateToken();
+            const response = await request(app).post(BASE_URL).set('Authorization', `Bearer ${token}`).send({ ...validMember, planId });
             createdMemberId = response.body.id;
         });
 
         it('should return member by ID', async () => {
+            const token = generateToken();
             const response = await request(app)
                 .get(`${BASE_URL}/${createdMemberId}`)
+                .set('Authorization', `Bearer ${token}`)
                 .query({ tenantId: TEST_TENANT_ID });
 
             expect(response.status).toBe(200);
@@ -324,8 +377,10 @@ describe('Member (Tenant) Integration Tests', () => {
 
         it('should return 404 when member not found', async () => {
             const fakeId = '00000000-0000-0000-0000-000000000000';
+            const token = generateToken();
             const response = await request(app)
                 .get(`${BASE_URL}/${fakeId}`)
+                .set('Authorization', `Bearer ${token}`)
                 .query({ tenantId: TEST_TENANT_ID });
 
             expect(response.status).toBe(404);
@@ -333,19 +388,37 @@ describe('Member (Tenant) Integration Tests', () => {
         });
 
         it('should return 404 when member belongs to different tenant', async () => {
+            // Create member in different tenant
+            const otherToken = generateToken('ADMIN', OTHER_TENANT_ID);
+            const otherModalityResponse = await request(app)
+                .post('/api/tenant/modalities')
+                .set('Authorization', `Bearer ${otherToken}`)
+                .send(validModality);
+            const otherPlanResponse = await request(app)
+                .post('/api/tenant/plans')
+                .set('Authorization', `Bearer ${otherToken}`)
+                .send({ ...validPlan, modalityId: otherModalityResponse.body.id });
+            const otherMemberResponse = await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${otherToken}`)
+                .send({ ...validMember, planId: otherPlanResponse.body.id, email: 'other@email.com', cpf: '98765432100' });
+
+            // Try to access with original tenant's token
+            const token = generateToken();
             const response = await request(app)
-                .get(`${BASE_URL}/${createdMemberId}`)
-                .query({ tenantId: OTHER_TENANT_ID });
+                .get(`${BASE_URL}/${otherMemberResponse.body.id}`)
+                .set('Authorization', `Bearer ${token}`)
+                .query({ tenantId: TEST_TENANT_ID });
 
             expect(response.status).toBe(404);
             expect(response.body).toHaveProperty('error');
         });
 
-        it('should return 400 when tenantId is not provided', async () => {
+        it('should return 401 when auth token is not provided', async () => {
             const response = await request(app)
                 .get(`${BASE_URL}/${createdMemberId}`);
 
-            expect(response.status).toBe(400);
+            expect(response.status).toBe(401);
             expect(response.body).toHaveProperty('error');
         });
     });
@@ -355,7 +428,8 @@ describe('Member (Tenant) Integration Tests', () => {
     // =========================================================================
     describe('PUT /api/tenant/members/:id', () => {
         beforeEach(async () => {
-            const response = await request(app).post(BASE_URL).send({ ...validMember, planId });
+            const token = generateToken();
+            const response = await request(app).post(BASE_URL).set('Authorization', `Bearer ${token}`).send({ ...validMember, planId });
             createdMemberId = response.body.id;
         });
 
@@ -365,8 +439,10 @@ describe('Member (Tenant) Integration Tests', () => {
                 phone: '11988888888'
             };
 
+            const token = generateToken();
             const response = await request(app)
                 .put(`${BASE_URL}/${createdMemberId}`)
+                .set('Authorization', `Bearer ${token}`)
                 .query({ tenantId: TEST_TENANT_ID })
                 .send(updateData);
 
@@ -377,8 +453,10 @@ describe('Member (Tenant) Integration Tests', () => {
 
         it('should return 404 when updating non-existent member', async () => {
             const fakeId = '00000000-0000-0000-0000-000000000000';
+            const token = generateToken();
             const response = await request(app)
                 .put(`${BASE_URL}/${fakeId}`)
+                .set('Authorization', `Bearer ${token}`)
                 .query({ tenantId: TEST_TENANT_ID })
                 .send({ name: 'New Name' });
 
@@ -387,7 +465,8 @@ describe('Member (Tenant) Integration Tests', () => {
         });
 
         it('should return 409 when updating to duplicate email', async () => {
-            await request(app).post(BASE_URL).send({
+            const token = generateToken();
+            await request(app).post(BASE_URL).set('Authorization', `Bearer ${token}`).send({
                 ...validMember,
                 email: 'outro@email.com',
                 cpf: '98765432100',
@@ -396,6 +475,7 @@ describe('Member (Tenant) Integration Tests', () => {
 
             const response = await request(app)
                 .put(`${BASE_URL}/${createdMemberId}`)
+                .set('Authorization', `Bearer ${token}`)
                 .query({ tenantId: TEST_TENANT_ID })
                 .send({ email: 'outro@email.com' });
 
@@ -405,7 +485,8 @@ describe('Member (Tenant) Integration Tests', () => {
         });
 
         it('should return 409 when updating to duplicate serialCatraca', async () => {
-            await request(app).post(BASE_URL).send({
+            const token = generateToken();
+            await request(app).post(BASE_URL).set('Authorization', `Bearer ${token}`).send({
                 ...validMember,
                 email: 'outro@email.com',
                 cpf: '98765432100',
@@ -415,6 +496,7 @@ describe('Member (Tenant) Integration Tests', () => {
 
             const response = await request(app)
                 .put(`${BASE_URL}/${createdMemberId}`)
+                .set('Authorization', `Bearer ${token}`)
                 .query({ tenantId: TEST_TENANT_ID })
                 .send({ serialCatraca: 'CAT002' });
 
@@ -424,8 +506,10 @@ describe('Member (Tenant) Integration Tests', () => {
         });
 
         it('should return 404 when updating to non-existent plan', async () => {
+            const token = generateToken();
             const response = await request(app)
                 .put(`${BASE_URL}/${createdMemberId}`)
+                .set('Authorization', `Bearer ${token}`)
                 .query({ tenantId: TEST_TENANT_ID })
                 .send({ planId: '00000000-0000-0000-0000-000000000000' });
 
@@ -440,13 +524,16 @@ describe('Member (Tenant) Integration Tests', () => {
     // =========================================================================
     describe('DELETE /api/tenant/members/:id/cancel', () => {
         beforeEach(async () => {
-            const response = await request(app).post(BASE_URL).send({ ...validMember, planId });
+            const token = generateToken();
+            const response = await request(app).post(BASE_URL).set('Authorization', `Bearer ${token}`).send({ ...validMember, planId });
             createdMemberId = response.body.id;
         });
 
         it('should cancel the member', async () => {
+            const token = generateToken();
             const response = await request(app)
                 .delete(`${BASE_URL}/${createdMemberId}/cancel`)
+                .set('Authorization', `Bearer ${token}`)
                 .query({ tenantId: TEST_TENANT_ID });
 
             expect(response.status).toBe(200);
@@ -455,8 +542,10 @@ describe('Member (Tenant) Integration Tests', () => {
 
         it('should return 404 when cancelling non-existent member', async () => {
             const fakeId = '00000000-0000-0000-0000-000000000000';
+            const token = generateToken();
             const response = await request(app)
                 .delete(`${BASE_URL}/${fakeId}/cancel`)
+                .set('Authorization', `Bearer ${token}`)
                 .query({ tenantId: TEST_TENANT_ID });
 
             expect(response.status).toBe(404);
@@ -464,12 +553,15 @@ describe('Member (Tenant) Integration Tests', () => {
         });
 
         it('should return 409 when cancelling already cancelled member', async () => {
+            const token = generateToken();
             await request(app)
                 .delete(`${BASE_URL}/${createdMemberId}/cancel`)
+                .set('Authorization', `Bearer ${token}`)
                 .query({ tenantId: TEST_TENANT_ID });
 
             const response = await request(app)
                 .delete(`${BASE_URL}/${createdMemberId}/cancel`)
+                .set('Authorization', `Bearer ${token}`)
                 .query({ tenantId: TEST_TENANT_ID });
 
             expect(response.status).toBe(409);
@@ -478,12 +570,15 @@ describe('Member (Tenant) Integration Tests', () => {
         });
 
         it('should not return cancelled member in list', async () => {
+            const token = generateToken();
             await request(app)
                 .delete(`${BASE_URL}/${createdMemberId}/cancel`)
+                .set('Authorization', `Bearer ${token}`)
                 .query({ tenantId: TEST_TENANT_ID });
 
             const response = await request(app)
                 .get(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
                 .query({ tenantId: TEST_TENANT_ID });
 
             expect(response.status).toBe(200);

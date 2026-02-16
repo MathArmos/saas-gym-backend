@@ -25,7 +25,7 @@ describe('Payment Security Tests', () => {
 
     const generateToken = (role: string, tenantId?: string) => {
         return jwt.sign(
-            { id: 'test-user-id', email: 'test@test.com', role, tenantId },
+            { sub: 'test-user-id', email: 'test@test.com', role, tenantId },
             process.env.JWT_SECRET || 'test-secret',
             { expiresIn: '1h' }
         );
@@ -192,6 +192,7 @@ describe('Payment Security Tests', () => {
             const response = await request(app)
                 .post(BASE_URL)
                 .set('Authorization', `Bearer ${token}`)
+                .set('x-idempotency-key', `test-payment-idor-${Date.now()}`)
                 .send({
                     memberId: TEST_MEMBER_ID,
                     amountCents: 15000,
@@ -272,6 +273,7 @@ describe('Payment Security Tests', () => {
             const response = await request(app)
                 .post(BASE_URL)
                 .set('Authorization', `Bearer ${token}`)
+                .set('x-idempotency-key', 'test-idempotency-inject-tenantid')
                 .send({
                     memberId: TEST_MEMBER_ID,
                     amountCents: 15000,
@@ -287,6 +289,7 @@ describe('Payment Security Tests', () => {
             const response = await request(app)
                 .post(BASE_URL)
                 .set('Authorization', `Bearer ${token}`)
+                .set('x-idempotency-key', 'test-idempotency-ignore-body-tenantid')
                 .send({
                     memberId: TEST_MEMBER_ID,
                     amountCents: 15000,

@@ -5,25 +5,35 @@ import {
     setSubscriptionRepository,
     resetSaasSubscriptionFactory
 } from '../factories/SaasSubscriptionServiceFactory.js';
+import {
+    setWebhookEventRepository,
+    resetWebhookEventFactory
+} from '../factories/WebhookEventServiceFactory.js';
 import InMemorySaasSubscriptionRepository from '../repositories/in-memory/InMemorySaasSubscriptionRepositry.js';
+import InMemoryWebhookEventRepository from '../repositories/in-memory/InMemoryWebhookEventRepository.js';
 
 describe('SubscriptionWebhookHandler - Tenant Isolation', () => {
     let handler: SubscriptionWebhookHandler;
     let repository: InMemorySaasSubscriptionRepository;
+    let eventRepo: InMemoryWebhookEventRepository;
 
     beforeAll(() => {
         repository = new InMemorySaasSubscriptionRepository();
+        eventRepo = new InMemoryWebhookEventRepository();
         setSubscriptionRepository(repository);
+        setWebhookEventRepository(eventRepo);
         handler = new SubscriptionWebhookHandler();
     });
 
     afterAll(() => {
         resetSaasSubscriptionFactory();
+        resetWebhookEventFactory();
     });
 
     beforeEach(async () => {
         // Clear repository data before each test
         (repository as any).subscriptions = [];
+        (eventRepo as any).events = [];
     });
 
     describe('handlePaymentReceived', () => {
@@ -42,11 +52,14 @@ describe('SubscriptionWebhookHandler - Tenant Isolation', () => {
 
             const payload: NormalizedWebhookPayload = {
                 event: 'PAYMENT_RECEIVED',
+                gatewayEventId: 'evt_test_001',
+                source: 'asaas',
                 gatewaySubscriptionId,
-                customerId: 'cus-123',
-                paymentId: 'pay-123',
+                gatewayCustomerId: 'cus-123',
+                gatewayPaymentId: 'pay-123',
                 value: 19900,
-                status: 'RECEIVED'
+                paidAt: new Date(),
+                rawPayload: {}
             };
 
             const result = await handler.handle(payload);
@@ -75,11 +88,14 @@ describe('SubscriptionWebhookHandler - Tenant Isolation', () => {
 
             const payload: NormalizedWebhookPayload = {
                 event: 'PAYMENT_RECEIVED',
+                gatewayEventId: 'evt_test_001',
+                source: 'asaas',
                 gatewaySubscriptionId,
-                customerId: 'cus-123',
-                paymentId: 'pay-123',
+                gatewayCustomerId: 'cus-123',
+                gatewayPaymentId: 'pay-123',
                 value: 19900,
-                status: 'RECEIVED'
+                paidAt: new Date(),
+                rawPayload: {}
             };
 
             const result = await handler.handle(payload);
@@ -92,11 +108,14 @@ describe('SubscriptionWebhookHandler - Tenant Isolation', () => {
         it('should return false if subscription not found with security warning', async () => {
             const payload: NormalizedWebhookPayload = {
                 event: 'PAYMENT_RECEIVED',
+                gatewayEventId: 'evt_test_002',
+                source: 'asaas',
                 gatewaySubscriptionId: 'non-existent-sub',
-                customerId: 'cus-123',
-                paymentId: 'pay-123',
+                gatewayCustomerId: 'cus-123',
+                gatewayPaymentId: 'pay-123',
                 value: 19900,
-                status: 'RECEIVED'
+                paidAt: new Date(),
+                rawPayload: {}
             };
 
             const result = await handler.handle(payload);
@@ -108,10 +127,14 @@ describe('SubscriptionWebhookHandler - Tenant Isolation', () => {
         it('should return false if webhook does not have gatewaySubscriptionId', async () => {
             const payload: NormalizedWebhookPayload = {
                 event: 'PAYMENT_RECEIVED',
-                customerId: 'cus-123',
-                paymentId: 'pay-123',
+                gatewayEventId: 'evt_test_003',
+                source: 'asaas',
+                gatewaySubscriptionId: null,
+                gatewayCustomerId: 'cus-123',
+                gatewayPaymentId: 'pay-123',
                 value: 19900,
-                status: 'RECEIVED'
+                paidAt: new Date(),
+                rawPayload: {}
             };
 
             const result = await handler.handle(payload);
@@ -137,11 +160,14 @@ describe('SubscriptionWebhookHandler - Tenant Isolation', () => {
 
             const payload: NormalizedWebhookPayload = {
                 event: 'PAYMENT_OVERDUE',
+                gatewayEventId: 'evt_test_004',
+                source: 'asaas',
                 gatewaySubscriptionId,
-                customerId: 'cus-123',
-                paymentId: 'pay-123',
+                gatewayCustomerId: 'cus-123',
+                gatewayPaymentId: 'pay-123',
                 value: 19900,
-                status: 'OVERDUE'
+                paidAt: null,
+                rawPayload: {}
             };
 
             const result = await handler.handle(payload);
@@ -158,11 +184,14 @@ describe('SubscriptionWebhookHandler - Tenant Isolation', () => {
         it('should return false if subscription not found', async () => {
             const payload: NormalizedWebhookPayload = {
                 event: 'PAYMENT_OVERDUE',
+                gatewayEventId: 'evt_test_005',
+                source: 'asaas',
                 gatewaySubscriptionId: 'non-existent-sub',
-                customerId: 'cus-123',
-                paymentId: 'pay-123',
+                gatewayCustomerId: 'cus-123',
+                gatewayPaymentId: 'pay-123',
                 value: 19900,
-                status: 'OVERDUE'
+                paidAt: null,
+                rawPayload: {}
             };
 
             const result = await handler.handle(payload);
@@ -188,11 +217,14 @@ describe('SubscriptionWebhookHandler - Tenant Isolation', () => {
 
             const payload: NormalizedWebhookPayload = {
                 event: 'PAYMENT_CANCELLED',
+                gatewayEventId: 'evt_test_006',
+                source: 'asaas',
                 gatewaySubscriptionId,
-                customerId: 'cus-123',
-                paymentId: 'pay-123',
+                gatewayCustomerId: 'cus-123',
+                gatewayPaymentId: 'pay-123',
                 value: 19900,
-                status: 'CANCELLED'
+                paidAt: null,
+                rawPayload: {}
             };
 
             const result = await handler.handle(payload);
@@ -210,11 +242,14 @@ describe('SubscriptionWebhookHandler - Tenant Isolation', () => {
         it('should return false if subscription not found', async () => {
             const payload: NormalizedWebhookPayload = {
                 event: 'PAYMENT_REFUNDED',
+                gatewayEventId: 'evt_test_007',
+                source: 'asaas',
                 gatewaySubscriptionId: 'non-existent-sub',
-                customerId: 'cus-123',
-                paymentId: 'pay-123',
+                gatewayCustomerId: 'cus-123',
+                gatewayPaymentId: 'pay-123',
                 value: 19900,
-                status: 'REFUNDED'
+                paidAt: null,
+                rawPayload: {}
             };
 
             const result = await handler.handle(payload);
@@ -227,12 +262,15 @@ describe('SubscriptionWebhookHandler - Tenant Isolation', () => {
     describe('Unknown Events', () => {
         it('should acknowledge unknown events without processing', async () => {
             const payload: NormalizedWebhookPayload = {
-                event: 'UNKNOWN_EVENT',
+                event: 'UNKNOWN',
+                gatewayEventId: 'evt_test_008',
+                source: 'asaas',
                 gatewaySubscriptionId: 'asaas-sub-123',
-                customerId: 'cus-123',
-                paymentId: 'pay-123',
+                gatewayCustomerId: 'cus-123',
+                gatewayPaymentId: 'pay-123',
                 value: 19900,
-                status: 'UNKNOWN'
+                paidAt: null,
+                rawPayload: {}
             };
 
             const result = await handler.handle(payload);
