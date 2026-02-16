@@ -190,6 +190,28 @@ model SaasWebhookLog {
   @@map("saas_webhook_logs")
 }
 
+model WebhookEvent {
+  id             String   @id @default(uuid())
+  gatewayEventId String   @unique
+  event          String
+  source         String
+
+  tenantId       String?
+  subscriptionId String?
+  paymentId      String?
+
+  payload     Json
+  processed   Boolean  @default(true)
+  processedAt DateTime @default(now())
+
+  createdAt DateTime @default(now())
+
+  @@index([gatewayEventId])
+  @@index([tenantId])
+  @@index([subscriptionId])
+  @@map("webhook_events")
+}
+
 // ============================================================================
 // TENANT - SISTEMA DA ACADEMIA (Multi-Tenant)
 // ============================================================================
