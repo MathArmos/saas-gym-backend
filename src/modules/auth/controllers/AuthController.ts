@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { LoginSchema } from './schemas/AuthSchema';
-import { authService } from '../factories/AuthServiceFactory';
+import { getAuthService } from '../factories/AuthServiceFactory';
 import { ErrorHandler } from '../../../shared/errors';
 
 class AuthController {
@@ -10,7 +10,7 @@ class AuthController {
             await LoginSchema.validate(req.body);
 
             const { email, password, userType, tenantSlug } = req.body;
-            const result = await authService.login(email, password, userType, tenantSlug);
+            const result = await getAuthService().login(email, password, userType, tenantSlug);
 
             return res.status(200).json(result);
         } catch (err: any) {

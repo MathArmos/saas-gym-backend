@@ -11,7 +11,17 @@ class AuthService {
     constructor(
         private readonly _saasAdminRepository: PrismaSaasAdminRepository
     ) {
-        this.jwtSecret = process.env.JWT_SECRET || 'default-secret';
+        const jwtSecret = process.env.JWT_SECRET;
+
+        if (!jwtSecret) {
+            throw new Error('FATAL: JWT_SECRET environment variable is required');
+        }
+
+        if (jwtSecret.length < 32) {
+            throw new Error('FATAL: JWT_SECRET must be at least 32 characters');
+        }
+
+        this.jwtSecret = jwtSecret;
         this.jwtExpiresIn = process.env.JWT_EXPIRES_IN || '24h';
     }
 
