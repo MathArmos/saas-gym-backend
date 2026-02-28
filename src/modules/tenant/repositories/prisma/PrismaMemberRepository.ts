@@ -147,19 +147,21 @@ class PrismaMemberRepository {
         return this.mapToMember(updatedMember);
     }
 
-    async updateGatewayIds(id: string, tenantId: string, gatewayCustomerId: string, gatewaySubscriptionId: string): Promise<Member | null> {
+    async updateGatewayIds(id: string, tenantId: string, gatewayCustomerId: string, gatewaySubscriptionId?: string): Promise<Member | null> {
         const existingMember = await this.findById(id, tenantId);
 
         if (!existingMember) {
             return null;
         }
 
+        const data: Record<string, unknown> = { gatewayCustomerId };
+        if (gatewaySubscriptionId !== undefined) {
+            data.gatewaySubscriptionId = gatewaySubscriptionId;
+        }
+
         const updatedMember = await prisma.member.update({
             where: { id },
-            data: {
-                gatewayCustomerId,
-                gatewaySubscriptionId
-            }
+            data
         });
 
         return this.mapToMember(updatedMember);
@@ -169,8 +171,11 @@ class PrismaMemberRepository {
         const members = await prisma.member.findMany({
             where: {
                 tenantId,
-                gatewayCustomerId: null,
-                status: MemberStatus.ACTIVE
+                status: MemberStatus.ACTIVE,
+                OR: [
+                    { gatewayCustomerId: null },
+                    { gatewaySubscriptionId: null }
+                ]
             },
             orderBy: { createdAt: 'asc' }
         });

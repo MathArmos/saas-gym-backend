@@ -30,15 +30,23 @@ import InMemoryModalityRepository from '../repositories/in-memory/InMemoryModali
 
 // Mock do gateway adapter
 class MockMemberGatewayAdapter implements IMemberPaymentGateway {
-    async createCustomerAndSubscription(
-        member: any,
-        plan: any,
-        gateway: any
-    ): Promise<{ customerId: string; subscriptionId: string }> {
-        return {
-            customerId: 'mock-customer-id',
-            subscriptionId: 'mock-subscription-id'
-        };
+    async createCustomer(member: any, gateway: any): Promise<{ customerId: string }> {
+        return { customerId: 'mock-customer-id' };
+    }
+
+    async createSubscription(member: any, plan: any, customerId: string, gateway: any): Promise<{ subscriptionId: string }> {
+        return { subscriptionId: 'mock-subscription-id' };
+    }
+}
+
+// Mock que falha apenas na criação da subscription
+class MockGatewayAdapterSubscriptionFails implements IMemberPaymentGateway {
+    async createCustomer(member: any, gateway: any): Promise<{ customerId: string }> {
+        return { customerId: 'mock-customer-id' };
+    }
+
+    async createSubscription(member: any, plan: any, customerId: string, gateway: any): Promise<{ subscriptionId: string }> {
+        throw new Error('Gateway subscription error');
     }
 }
 
@@ -77,7 +85,7 @@ describe('Member (Tenant) Integration Tests', () => {
 
     const validMember = {
         name: 'João Silva',
-        cpf: '12345678901',
+        cpf: '52998224725',
         birthDate: '1990-01-01',
         phone: '11999999999',
         email: 'joao@email.com',
@@ -154,7 +162,7 @@ describe('Member (Tenant) Integration Tests', () => {
             const response = await request(app)
                 .post(BASE_URL)
                 .set('Authorization', `Bearer ${token}`)
-                .send({ ...validMember, planId, cpf: '98765432100' });
+                .send({ ...validMember, planId, cpf: '11144477735' });
 
             expect(response.status).toBe(409);
             expect(response.body).toHaveProperty('error');
@@ -203,7 +211,7 @@ describe('Member (Tenant) Integration Tests', () => {
                 ...validMember,
                 planId,
                 email: 'outro@email.com',
-                cpf: '98765432100',
+                cpf: '11144477735',
                 gender: 'MALE',
                 address: 'Rua Teste',
                 addressNumber: '123',
@@ -239,13 +247,39 @@ describe('Member (Tenant) Integration Tests', () => {
                     ...validMember, 
                     planId,
                     email: 'outro@email.com',
-                    cpf: '98765432100',
+                    cpf: '11144477735',
                     serialCatraca: 'CAT001' 
                 });
 
             expect(response.status).toBe(409);
             expect(response.body).toHaveProperty('error');
             expect(response.body.error).toContain('Serial');
+        });
+
+        it('should save gatewayCustomerId even when subscription creation fails', async () => {
+            const gatewayConfigRepo = new InMemoryGatewayConfigRepository();
+            await gatewayConfigRepo.create({
+                tenantId: TEST_TENANT_ID,
+                provider: 'ASAAS',
+                apiKey: 'test-api-key',
+                environment: 'SANDBOX'
+            });
+            setMemberGatewayAdapter(new MockGatewayAdapterSubscriptionFails());
+            setGatewayConfigRepository(gatewayConfigRepo);
+
+            const token = generateToken();
+            const response = await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
+                .send({ ...validMember, planId, email: 'partial@email.com', cpf: '35645215001' });
+
+            expect(response.status).toBe(201);
+            expect(response.body.gatewayCustomerId).toBe('mock-customer-id');
+            expect(response.body.gatewaySubscriptionId).toBeNull();
+
+            // Restore original adapter
+            setMemberGatewayAdapter(new MockMemberGatewayAdapter());
+            setGatewayConfigRepository(null);
         });
 
         it('should allow creating member in different tenant with same email', async () => {
@@ -341,7 +375,7 @@ describe('Member (Tenant) Integration Tests', () => {
             await request(app).post(BASE_URL).set('Authorization', `Bearer ${otherToken}`).send({
                 ...validMember,
                 email: 'outro@email.com',
-                cpf: '98765432100',
+                cpf: '11144477735',
                 planId: otherPlanResponse.body.id
             });
 
@@ -404,7 +438,7 @@ describe('Member (Tenant) Integration Tests', () => {
             const otherMemberResponse = await request(app)
                 .post(BASE_URL)
                 .set('Authorization', `Bearer ${otherToken}`)
-                .send({ ...validMember, planId: otherPlanResponse.body.id, email: 'other@email.com', cpf: '98765432100' });
+                .send({ ...validMember, planId: otherPlanResponse.body.id, email: 'other@email.com', cpf: '11144477735' });
 
             // Try to access with original tenant's token
             const token = generateToken();
@@ -472,7 +506,7 @@ describe('Member (Tenant) Integration Tests', () => {
             await request(app).post(BASE_URL).set('Authorization', `Bearer ${token}`).send({
                 ...validMember,
                 email: 'outro@email.com',
-                cpf: '98765432100',
+                cpf: '11144477735',
                 planId
             });
 
@@ -492,7 +526,7 @@ describe('Member (Tenant) Integration Tests', () => {
             await request(app).post(BASE_URL).set('Authorization', `Bearer ${token}`).send({
                 ...validMember,
                 email: 'outro@email.com',
-                cpf: '98765432100',
+                cpf: '11144477735',
                 serialCatraca: 'CAT002',
                 planId
             });
@@ -666,6 +700,27 @@ describe('Member (Tenant) Integration Tests', () => {
             expect(response.body.length).toBe(0);
         });
 
+        it('should return ACTIVE members with customerId but no subscriptionId (partial sync)', async () => {
+            const token = generateToken();
+            const createRes = await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
+                .send({ ...validMember, planId });
+
+            await memberRepository.update(createRes.body.id, TEST_TENANT_ID, { status: MemberStatus.ACTIVE });
+            // Estado parcial: tem customer mas não tem subscription
+            await memberRepository.updateGatewayIds(createRes.body.id, TEST_TENANT_ID, 'cus_partial');
+
+            const response = await request(app)
+                .get(`${BASE_URL}/pending-sync`)
+                .set('Authorization', `Bearer ${token}`);
+
+            expect(response.status).toBe(200);
+            expect(response.body.length).toBe(1);
+            expect(response.body[0].gatewayCustomerId).toBe('cus_partial');
+            expect(response.body[0].gatewaySubscriptionId).toBeNull();
+        });
+
         it('should not return ACTIVE members that already have a gatewayCustomerId', async () => {
             const token = generateToken();
             const createRes = await request(app)
@@ -814,7 +869,7 @@ describe('Member (Tenant) Integration Tests', () => {
                 gatewayConfigRepo = new InMemoryGatewayConfigRepository();
                 await gatewayConfigRepo.create({
                     tenantId: TEST_TENANT_ID,
-                    provider: 'ASAAS',
+                    provider: 'MOCK',
                     apiKey: 'test-api-key',
                     environment: 'SANDBOX'
                 });
@@ -848,6 +903,35 @@ describe('Member (Tenant) Integration Tests', () => {
                 expect(response.status).toBe(200);
                 expect(response.body.id).toBe(member.id);
                 expect(response.body.gatewayCustomerId).toBe('mock-customer-id');
+                expect(response.body.gatewaySubscriptionId).toBe('mock-subscription-id');
+                expect(response.body).not.toHaveProperty('message');
+            });
+
+            it('should complete partial sync when member has customerId but no subscriptionId', async () => {
+                const member = await memberRepository.create({
+                    tenantId: TEST_TENANT_ID,
+                    name: 'Partial Sync Member',
+                    cpf: '22233344455',
+                    birthDate: '1990-01-01' as any,
+                    phone: '11999999999',
+                    email: 'partial-sync@email.com',
+                    planId,
+                    paymentMethod: PaymentMethod.PIX
+                });
+
+                // Simula estado parcial: customer criado, subscription falhou
+                await memberRepository.updateGatewayIds(member.id, TEST_TENANT_ID, 'cus_partial');
+                const partial = await memberRepository.findById(member.id, TEST_TENANT_ID);
+                expect(partial?.gatewayCustomerId).toBe('cus_partial');
+                expect(partial?.gatewaySubscriptionId).toBeNull();
+
+                const token = generateToken();
+                const response = await request(app)
+                    .patch(`${BASE_URL}/${member.id}/sync-gateway`)
+                    .set('Authorization', `Bearer ${token}`);
+
+                expect(response.status).toBe(200);
+                expect(response.body.gatewayCustomerId).toBe('cus_partial');
                 expect(response.body.gatewaySubscriptionId).toBe('mock-subscription-id');
                 expect(response.body).not.toHaveProperty('message');
             });

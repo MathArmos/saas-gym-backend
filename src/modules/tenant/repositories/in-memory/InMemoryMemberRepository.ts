@@ -109,7 +109,7 @@ class InMemoryMemberRepository {
         return updatedMember;
     }
 
-    async updateGatewayIds(id: string, tenantId: string, gatewayCustomerId: string, gatewaySubscriptionId: string): Promise<Member | null> {
+    async updateGatewayIds(id: string, tenantId: string, gatewayCustomerId: string, gatewaySubscriptionId?: string): Promise<Member | null> {
         const index = this.members.findIndex(m => m.id === id && m.tenantId === tenantId);
 
         if (index === -1) {
@@ -118,7 +118,9 @@ class InMemoryMemberRepository {
 
         const currentMember = this.members[index]!;
         currentMember.gatewayCustomerId = gatewayCustomerId;
-        currentMember.gatewaySubscriptionId = gatewaySubscriptionId;
+        if (gatewaySubscriptionId !== undefined) {
+            currentMember.gatewaySubscriptionId = gatewaySubscriptionId;
+        }
         currentMember.updatedAt = new Date();
 
         return currentMember;
@@ -127,8 +129,8 @@ class InMemoryMemberRepository {
     async findPendingGatewaySync(tenantId: string): Promise<Member[]> {
         return this.members.filter(
             m => m.tenantId === tenantId
-              && m.gatewayCustomerId === null
               && m.status === MemberStatus.ACTIVE
+              && (m.gatewayCustomerId === null || m.gatewaySubscriptionId === null)
         );
     }
 

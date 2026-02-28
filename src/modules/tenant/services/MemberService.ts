@@ -21,11 +21,16 @@ type PlanRepository = InMemoryPlanRepository | PrismaPlanRepository;
 
 // Interface para o adaptador local que usa a interface genérica
 export interface IMemberPaymentGateway {
-    createCustomerAndSubscription(
+    createCustomer(
+        member: CreateMemberData,
+        gateway: IPaymentGateway
+    ): Promise<{ customerId: string }>;
+    createSubscription(
         member: CreateMemberData,
         plan: Plan,
+        customerId: string,
         gateway: IPaymentGateway
-    ): Promise<{ customerId: string; subscriptionId: string }>;
+    ): Promise<{ subscriptionId: string }>;
 }
 
 // Adaptador que converte dados do Member para a interface genérica do Gateway
@@ -51,13 +56,10 @@ class MemberGatewayAdapter implements IMemberPaymentGateway {
         return mapping[interval];
     }
 
-    async createCustomerAndSubscription(
+    async createCustomer(
         member: CreateMemberData,
-        plan: Plan,
         gateway: IPaymentGateway
-    ): Promise<{ customerId: string; subscriptionId: string }> {
-
-        // 1. Criar customer no Gateway
+    ): Promise<{ customerId: string }> {
         const customerData: CreateCustomerData = {
             name: member.name,
             document: member.cpf,
@@ -66,7 +68,6 @@ class MemberGatewayAdapter implements IMemberPaymentGateway {
             externalReference: `member_${member.tenantId}`
         };
 
-        // Adicionar campos opcionais apenas se definidos
         if (member.mobilePhone) customerData.mobilePhone = member.mobilePhone;
         if (member.postalCode || member.address || member.addressNumber) {
             customerData.address = {};
@@ -76,24 +77,29 @@ class MemberGatewayAdapter implements IMemberPaymentGateway {
         }
 
         const customer = await gateway.createCustomer(customerData);
+        return { customerId: customer.id };
+    }
 
-        // 2. Calcular próxima data de vencimento
+    async createSubscription(
+        member: CreateMemberData,
+        plan: Plan,
+        customerId: string,
+        gateway: IPaymentGateway
+    ): Promise<{ subscriptionId: string }> {
         const nextDueDate = member.membershipStartsAt
             ? member.membershipStartsAt.toISOString().split('T')[0]!
             : new Date().toISOString().split('T')[0]!;
 
-        // 3. Montar dados da assinatura
         const subscriptionData: CreateSubscriptionData = {
-            customerId: customer.id,
+            customerId,
             billingType: this.mapPaymentMethodToBillingType(member.paymentMethod),
-            value: plan.priceCents / 100, // Converter centavos para reais
+            value: plan.priceCents / 100,
             cycle: this.mapPlanIntervalToCycle(plan.interval),
             startDate: nextDueDate,
             description: `Assinatura ${plan.name}`,
             externalReference: `member_${member.tenantId}`
         };
 
-        // 4. Se for cartão de crédito, adicionar dados do cartão
         if (member.paymentMethod === PaymentMethod.CREDIT_CARD && member.creditCard) {
             if (!member.postalCode || !member.addressNumber) {
                 throw new ValidationError('CEP e numero do endereco sao obrigatorios para pagamento com cartao');
@@ -125,13 +131,8 @@ class MemberGatewayAdapter implements IMemberPaymentGateway {
             subscriptionData.remoteIp = member.remoteIp;
         }
 
-        // 5. Criar assinatura no Gateway
         const subscription = await gateway.createSubscription(subscriptionData);
-
-        return {
-            customerId: customer.id,
-            subscriptionId: subscription.id
-        };
+        return { subscriptionId: subscription.id };
     }
 }
 
@@ -219,27 +220,29 @@ class MemberService {
 
         // Integrar com gateway de pagamento se disponível
         if (gateway) {
+            // Passo 1: criar customer e salvar ID imediatamente
+            let memberWithCustomer: Member;
             try {
-                const gatewayResult = await this._memberGatewayAdapter.createCustomerAndSubscription(
-                    data,
-                    plan,
-                    gateway
-                );
-
-                // Atualizar membro com IDs do gateway
-                const updatedMember = await this._memberRepository.updateGatewayIds(
-                    member.id,
-                    member.tenantId,
-                    gatewayResult.customerId,
-                    gatewayResult.subscriptionId
-                );
-
-                return updatedMember || member;
+                const { customerId } = await this._memberGatewayAdapter.createCustomer(data, gateway);
+                memberWithCustomer = await this._memberRepository.updateGatewayIds(
+                    member.id, member.tenantId, customerId
+                ) || member;
             } catch (error) {
-                // Em caso de erro na integração, o membro já foi criado
-                // Pode-se implementar retry ou notificação aqui
-                console.error('Erro na integração com gateway:', error);
+                console.error('Erro ao criar customer no gateway:', error);
                 return member;
+            }
+
+            // Passo 2: criar subscription usando o customerId já persistido
+            try {
+                const { subscriptionId } = await this._memberGatewayAdapter.createSubscription(
+                    data, plan, memberWithCustomer.gatewayCustomerId!, gateway
+                );
+                return await this._memberRepository.updateGatewayIds(
+                    member.id, member.tenantId, memberWithCustomer.gatewayCustomerId!, subscriptionId
+                ) || memberWithCustomer;
+            } catch (error) {
+                console.error('Erro ao criar subscription no gateway (customerId ja salvo):', error);
+                return memberWithCustomer;
             }
         }
 
@@ -354,8 +357,8 @@ class MemberService {
         const member = await this._memberRepository.findById(id, tenantId);
         if (!member) throw new NotFoundError('Membro nao encontrado');
 
-        // Idempotência: já sincronizado, nada a fazer
-        if (member.gatewayCustomerId) {
+        // Idempotência: customer e subscription já existem, nada a fazer
+        if (member.gatewayCustomerId && member.gatewaySubscriptionId) {
             return { ...member, alreadySynced: true };
         }
 
@@ -382,20 +385,24 @@ class MemberService {
         });
 
         try {
-            const gatewayResult = await this._memberGatewayAdapter.createCustomerAndSubscription(
-                member as any,
-                plan,
-                gateway
-            );
+            // Sync parcial: customer já existe, apenas criar subscription
+            if (member.gatewayCustomerId) {
+                const { subscriptionId } = await this._memberGatewayAdapter.createSubscription(
+                    member as any, plan, member.gatewayCustomerId, gateway
+                );
+                return await this._memberRepository.updateGatewayIds(
+                    id, tenantId, member.gatewayCustomerId, subscriptionId
+                ) || member;
+            }
 
-            const updated = await this._memberRepository.updateGatewayIds(
-                id,
-                tenantId,
-                gatewayResult.customerId,
-                gatewayResult.subscriptionId
-            );
+            // Sync completo: criar customer e persistir antes de tentar subscription
+            const { customerId } = await this._memberGatewayAdapter.createCustomer(member as any, gateway);
+            await this._memberRepository.updateGatewayIds(id, tenantId, customerId);
 
-            return updated || member;
+            const { subscriptionId } = await this._memberGatewayAdapter.createSubscription(
+                member as any, plan, customerId, gateway
+            );
+            return await this._memberRepository.updateGatewayIds(id, tenantId, customerId, subscriptionId) || member;
         } catch (error) {
             console.error('Erro ao sincronizar membro com gateway:', error);
             throw new AppError('Gateway externo retornou erro ao sincronizar membro', 502);
