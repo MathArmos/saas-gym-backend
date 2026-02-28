@@ -99,6 +99,13 @@ class AsaasGatewayAdapter implements IPaymentGateway {
 
         const response = await this.client.post<AsaasCustomerResponse>('/customers', asaasData);
 
+        // Asaas may deduplicate by email and return an existing customer without cpfCnpj.
+        // Ensure the CPF is stored before attempting a credit card subscription.
+        if (!response.cpfCnpj && data.document) {
+            await this.client.put(`/customers/${response.id}`, { cpfCnpj: data.document });
+            response.cpfCnpj = data.document;
+        }
+
         return this.mapCustomerResponse(response);
     }
 
