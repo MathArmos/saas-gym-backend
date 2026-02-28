@@ -209,6 +209,7 @@ export interface IPaymentGatewayOperations {
     getPayment(paymentId: string): Promise<PaymentResponse | null>;
     resendPaymentNotification(paymentId: string): Promise<boolean>;
     receivePaymentManual(paymentId: string, paymentDate: string, value: number): Promise<PaymentResponse>;
+    cancelPayment(paymentId: string): Promise<boolean>;
 }
 
 export interface IWebhookGateway {

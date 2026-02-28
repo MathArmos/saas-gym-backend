@@ -18,7 +18,8 @@ import {
     AsaasCycle,
     AsaasCustomerResponse,
     AsaasSubscriptionResponse,
-    AsaasPaymentResponse
+    AsaasPaymentResponse,
+    CreateAsaasSubscriptionData
 } from './types';
 
 // ============================================================================
@@ -65,7 +66,7 @@ class AsaasPaymentGateway implements ICustomerGateway, ISubscriptionGateway, IPa
     // ========================================================================
 
     async createSubscription(data: CreateSubscriptionData): Promise<SubscriptionResponse> {
-        const asaasData: Record<string, unknown> = {
+        const asaasData: CreateAsaasSubscriptionData = {
             customer: data.customerId,
             billingType: this.toAsaasBillingType(data.billingType),
             value: data.value,
@@ -75,6 +76,32 @@ class AsaasPaymentGateway implements ICustomerGateway, ISubscriptionGateway, IPa
 
         if (data.description) asaasData.description = data.description;
         if (data.externalReference) asaasData.externalReference = data.externalReference;
+
+        if (data.creditCard) {
+            asaasData.creditCard = {
+                holderName: data.creditCard.holderName,
+                number: data.creditCard.number,
+                expiryMonth: data.creditCard.expiryMonth,
+                expiryYear: data.creditCard.expiryYear,
+                ccv: data.creditCard.cvv  // ICreditCard.cvv → AsaasCreditCard.ccv
+            };
+        }
+
+        if (data.creditCardHolderInfo) {
+            const holderInfo = data.creditCardHolderInfo;
+            asaasData.creditCardHolderInfo = {
+                name: holderInfo.name,
+                email: holderInfo.email,
+                cpfCnpj: holderInfo.document,  // ICreditCardHolderInfo.document → cpfCnpj
+                postalCode: holderInfo.postalCode,
+                addressNumber: holderInfo.addressNumber,
+                ...(holderInfo.addressComplement !== undefined ? { addressComplement: holderInfo.addressComplement } : {}),
+                ...(holderInfo.phone !== undefined ? { phone: holderInfo.phone } : {}),
+                ...(holderInfo.mobilePhone !== undefined ? { mobilePhone: holderInfo.mobilePhone } : {})
+            };
+        }
+
+        if (data.remoteIp) asaasData.remoteIp = data.remoteIp;
 
         const response = await this.client.post<AsaasSubscriptionResponse>('/subscriptions', asaasData);
         return this.fromAsaasSubscriptionResponse(response);
@@ -233,6 +260,11 @@ class AsaasPaymentGateway implements ICustomerGateway, ISubscriptionGateway, IPa
             }
         );
         return this.fromAsaasPaymentResponse(response);
+    }
+
+    async cancelPayment(paymentId: string): Promise<boolean> {
+        const response = await this.client.delete<{ deleted: boolean; id: string }>(`/payments/${paymentId}`);
+        return response.deleted === true;
     }
 
     private fromAsaasPaymentResponse(response: AsaasPaymentResponse): PaymentResponse {
