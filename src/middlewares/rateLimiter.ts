@@ -22,8 +22,8 @@ const createRateLimiter = (max: number, message: string) => rateLimit({
         });
     },
 
-    // Skip rate limiting in test environment
-    skip: () => process.env.NODE_ENV === 'test'
+    // Skip rate limiting in test and development environments
+    skip: () => process.env.NODE_ENV === 'test' || process.env.NODE_ENV === 'development'
 });
 
 /**

@@ -2,6 +2,8 @@ import express, { Request, Response, NextFunction } from "express";
 import cors from "cors";
 import helmet from "helmet";
 import routes from "./routes/index.js";
+import { GatewayReconciliationJob } from "./jobs/GatewayReconciliationJob.js";
+import { getMemberService, getGatewayConfigRepository } from "./modules/tenant/factories/MemberServiceFactory.js";
 
 const app = express();
 
@@ -39,18 +41,28 @@ app.use(helmet({
 }));
 
 // 4. CORS - Allowlist only trusted origins
-const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(',') || [
-    ...(process.env.NODE_ENV === 'development' ? ['http://localhost:3000', 'http://localhost:5173'] : [])
-];
+const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(',').filter(Boolean) || [];
+
+// In development, add localhost origins if not explicitly set
+if (process.env.NODE_ENV === 'development' && allowedOrigins.length === 0) {
+    allowedOrigins.push('http://localhost:3000', 'http://localhost:5173');
+}
+
+console.log('[CORS] Allowed origins:', allowedOrigins);
+console.log('[CORS] NODE_ENV:', process.env.NODE_ENV);
 
 app.use(cors({
     origin: (origin, callback) => {
+        console.log('[CORS] Incoming request from origin:', origin);
+
         // Allow requests with no origin (mobile apps, Postman, server-to-server)
         if (!origin) return callback(null, true);
 
         if (allowedOrigins.includes(origin)) {
+            console.log('[CORS] Origin allowed:', origin);
             callback(null, true);
         } else {
+            console.log('[CORS] Origin BLOCKED:', origin);
             callback(new Error('Origin not allowed by CORS policy'));
         }
     },
@@ -78,6 +90,18 @@ app.use(express.urlencoded({
 // ============================================================================
 
 app.use(routes);
+
+// ============================================================================
+// BACKGROUND JOBS
+// ============================================================================
+
+if (process.env.NODE_ENV !== 'test') {
+    const reconciliationJob = new GatewayReconciliationJob(
+        getGatewayConfigRepository(),
+        getMemberService()
+    );
+    reconciliationJob.start();
+}
 
 // ============================================================================
 // ERROR HANDLERS
