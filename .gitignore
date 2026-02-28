@@ -15,3 +15,7 @@ dist/
 catraca-bridge/bin/
 catraca-bridge/obj/
 catraca-bridge/logs/
+
+# IDE and agent configs
+.cursor/
+.agent/
