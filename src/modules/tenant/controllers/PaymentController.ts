@@ -177,7 +177,9 @@ class PaymentController {
             await MarkAsPaidSchema.validate(req.body);
 
             const paymentService = getPaymentService();
-            const result = await paymentService.markAsPaid(id, userTenantId, req.body);
+            const result = await paymentService.markAsPaid(id, userTenantId, {
+                markedAsPaidBy: req.user!.id
+            });
 
             console.warn(`[SECURITY] Payment marked as paid: ${id} by user ${req.user?.id} for tenant ${userTenantId}`);
 

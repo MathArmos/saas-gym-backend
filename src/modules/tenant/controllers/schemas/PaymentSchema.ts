@@ -23,9 +23,7 @@ export const UpdatePaymentSchema = object({
     description: string().optional()
 }).noUnknown(true, 'Campos desconhecidos nao sao permitidos');
 
-export const MarkAsPaidSchema = object({
-    markedAsPaidBy: string().uuid('ID do usuario invalido').required('ID do usuario e obrigatorio')
-}).strict();
+export const MarkAsPaidSchema = object({});
 
 export type ICreatePayment = InferType<typeof CreatePaymentSchema>;
 export type IUpdatePayment = InferType<typeof UpdatePaymentSchema>;

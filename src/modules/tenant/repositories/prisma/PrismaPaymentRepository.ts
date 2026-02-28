@@ -82,6 +82,11 @@ class PrismaPaymentRepository implements IPaymentRepository {
         if (data.amountCents !== undefined) updateData.amountCents = data.amountCents;
         if (data.dueDate !== undefined) updateData.dueDate = data.dueDate;
         if (data.description !== undefined) updateData.description = data.description || null;
+        if (data.gatewayPaymentId !== undefined) updateData.gatewayPaymentId = data.gatewayPaymentId;
+        if (data.gatewayInvoiceUrl !== undefined) updateData.gatewayInvoiceUrl = data.gatewayInvoiceUrl;
+        if (data.status !== undefined) updateData.status = data.status;
+        if (data.retryCount !== undefined) updateData.retryCount = data.retryCount;
+        if (data.lastRetryAt !== undefined) updateData.lastRetryAt = data.lastRetryAt;
 
         const updatedPayment = await prisma.payment.update({
             where: { id },

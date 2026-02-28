@@ -120,6 +120,14 @@ class InMemoryPaymentRepository implements IPaymentRepository {
     clear(): void {
         this.payments = [];
     }
+
+    // Utility method for tests - allows forcing any field update bypassing type constraints
+    _forceUpdate(id: string, tenantId: string, data: Partial<Payment>): void {
+        const index = this.payments.findIndex(p => p.id === id && p.tenantId === tenantId);
+        if (index !== -1) {
+            this.payments[index] = { ...this.payments[index]!, ...data, updatedAt: new Date() };
+        }
+    }
 }
 
 export default InMemoryPaymentRepository;

@@ -33,6 +33,7 @@ const getAsaasApiKey = (): string | null => {
 };
 
 export const getPaymentGateway = (): IPaymentGatewayOperations | null => {
+    if (_paymentGateway) return _paymentGateway;
     if (_useInMemory) return null;
 
     if (!_paymentGateway) {
@@ -76,6 +77,11 @@ export const getPaymentService = (): PaymentService => {
 // Test utilities
 export const setPaymentRepository = (repository: IPaymentRepository): void => {
     _paymentRepository = repository;
+    _paymentService = null;
+};
+
+export const setPaymentGateway = (gateway: IPaymentGatewayOperations | null): void => {
+    _paymentGateway = gateway;
     _paymentService = null;
 };
 

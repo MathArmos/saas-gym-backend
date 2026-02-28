@@ -11,7 +11,6 @@ import PaymentGatewayFactory from '../../../shared/integrations/gateways/Payment
 import { NotFoundError, ConflictError, ValidationError } from '../../../shared/errors';
 import { idempotencyService } from '../../../shared/utils/idempotency';
 import { retryWithBackoff } from '../../../shared/utils/retry';
-import prisma from '../../../database/prisma';
 
 // Interface for member repository
 interface IMemberRepository {
@@ -74,16 +73,8 @@ class PaymentService {
             memberId: data.memberId,
             amountCents: data.amountCents,
             dueDate: dueDate,
-            description: data.description || null,
-            status: PaymentStatus.PENDING,
-            retryCount: 0,
-            gatewayPaymentId: null,
-            gatewayInvoiceUrl: null,
-            lastRetryAt: null,
-            markedAsPaidBy: null,
-            markedAsPaidAt: null,
-            paymentDate: null,
-            idempotencyKey: data.idempotencyKey || null
+            ...(data.description !== undefined && { description: data.description }),
+            ...(data.idempotencyKey !== undefined && { idempotencyKey: data.idempotencyKey })
         });
 
         let gatewayPaymentId: string | null = null;
@@ -247,10 +238,29 @@ class PaymentService {
             throw new ConflictError('Nao e possivel cancelar um pagamento ja confirmado');
         }
 
+        // Cannot cancel refunded payments
+        if (existingPayment.status === PaymentStatus.REFUNDED) {
+            throw new ConflictError('Nao e possivel cancelar um pagamento ja estornado');
+        }
+
         const cancelledPayment = await this._paymentRepository.cancel(id, tenantId);
 
         if (!cancelledPayment) {
             throw new NotFoundError('Pagamento nao encontrado');
+        }
+
+        // Sync cancellation with gateway (graceful degradation)
+        if (cancelledPayment.gatewayPaymentId && this._paymentGateway) {
+            try {
+                await this._paymentGateway.cancelPayment(cancelledPayment.gatewayPaymentId);
+            } catch (error: any) {
+                console.error('[PaymentService] Error cancelling payment on gateway:', {
+                    paymentId: id,
+                    gatewayPaymentId: cancelledPayment.gatewayPaymentId,
+                    tenantId,
+                    error: error.message
+                });
+            }
         }
 
         return cancelledPayment;

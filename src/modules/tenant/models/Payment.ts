@@ -26,7 +26,7 @@ export type CreatePayment = Pick<Payment, 'tenantId' | 'memberId' | 'amountCents
     idempotencyKey?: string;
 };
 
-export type UpdatePayment = Partial<Pick<Payment, 'amountCents' | 'dueDate' | 'description'>>;
+export type UpdatePayment = Partial<Pick<Payment, 'amountCents' | 'dueDate' | 'description' | 'gatewayPaymentId' | 'gatewayInvoiceUrl' | 'status' | 'retryCount' | 'lastRetryAt'>>;
 
 export type MarkAsPaid = {
     markedAsPaidBy: string;
