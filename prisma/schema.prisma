@@ -252,7 +252,6 @@ model User {
 
   tenant           Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   createdMembers   Member[]  @relation("CreatedByUser")
-  paymentsMarkedBy Payment[] @relation("MarkedAsPaidByUser")
 
   @@unique([tenantId, email])
   @@unique([tenantId, cpf])
@@ -398,8 +397,6 @@ model Payment {
 
   tenant       Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   member       Member @relation(fields: [memberId], references: [id])
-  markedByUser User?  @relation("MarkedAsPaidByUser", fields: [markedAsPaidBy], references: [id])
-
   @@unique([tenantId, gatewayPaymentId])
   @@index([tenantId, memberId, dueDate])
   @@index([tenantId, status])
