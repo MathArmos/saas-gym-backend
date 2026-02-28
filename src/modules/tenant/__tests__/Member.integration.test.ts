@@ -7,9 +7,12 @@ import {
     setPlanRepository as setMemberPlanRepository,
     resetMemberFactory,
     useInMemoryRepository as useMemberInMemory,
-    setMemberGatewayAdapter
+    setMemberGatewayAdapter,
+    setGatewayConfigRepository
 } from '../factories/MemberServiceFactory.js';
 import { IMemberPaymentGateway } from '../services/MemberService.js';
+import { MemberStatus, PaymentMethod } from '../models/enums.js';
+import { InMemoryGatewayConfigRepository } from '../repositories/in-memory/InMemoryGatewayConfigRepository.js';
 
 import {
     setPlanRepository,
@@ -586,6 +589,290 @@ describe('Member (Tenant) Integration Tests', () => {
                 (member: { id: string }) => member.id === createdMemberId
             );
             expect(cancelledMember).toBeUndefined();
+        });
+    });
+
+    // =========================================================================
+    // GET /api/tenant/members/pending-sync
+    // =========================================================================
+    describe('GET /api/tenant/members/pending-sync', () => {
+        it('should return empty array when no ACTIVE members without gateway ID exist', async () => {
+            const token = generateToken();
+            const response = await request(app)
+                .get(`${BASE_URL}/pending-sync`)
+                .set('Authorization', `Bearer ${token}`);
+
+            expect(response.status).toBe(200);
+            expect(Array.isArray(response.body)).toBe(true);
+            expect(response.body.length).toBe(0);
+        });
+
+        it('should return ACTIVE members with null gatewayCustomerId', async () => {
+            const token = generateToken();
+            const createRes = await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
+                .send({ ...validMember, planId });
+
+            // Promote to ACTIVE (simulating payment webhook confirmation)
+            await memberRepository.update(createRes.body.id, TEST_TENANT_ID, { status: MemberStatus.ACTIVE });
+
+            const response = await request(app)
+                .get(`${BASE_URL}/pending-sync`)
+                .set('Authorization', `Bearer ${token}`);
+
+            expect(response.status).toBe(200);
+            expect(Array.isArray(response.body)).toBe(true);
+            expect(response.body.length).toBe(1);
+            expect(response.body[0].id).toBe(createRes.body.id);
+            expect(response.body[0].gatewayCustomerId).toBeNull();
+            expect(response.body[0].status).toBe('ACTIVE');
+        });
+
+        it('should not include PENDING members (only ACTIVE)', async () => {
+            const token = generateToken();
+            // Member created with PENDING status (default) — must not appear
+            await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
+                .send({ ...validMember, planId });
+
+            const response = await request(app)
+                .get(`${BASE_URL}/pending-sync`)
+                .set('Authorization', `Bearer ${token}`);
+
+            expect(response.status).toBe(200);
+            expect(response.body.length).toBe(0);
+        });
+
+        it('should not include CANCELLED members even without gatewayCustomerId', async () => {
+            const token = generateToken();
+            const createRes = await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
+                .send({ ...validMember, planId });
+
+            // Promote to ACTIVE, then cancel
+            await memberRepository.update(createRes.body.id, TEST_TENANT_ID, { status: MemberStatus.ACTIVE });
+            await request(app)
+                .delete(`${BASE_URL}/${createRes.body.id}/cancel`)
+                .set('Authorization', `Bearer ${token}`);
+
+            const response = await request(app)
+                .get(`${BASE_URL}/pending-sync`)
+                .set('Authorization', `Bearer ${token}`);
+
+            expect(response.status).toBe(200);
+            expect(response.body.length).toBe(0);
+        });
+
+        it('should not return ACTIVE members that already have a gatewayCustomerId', async () => {
+            const token = generateToken();
+            const createRes = await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
+                .send({ ...validMember, planId });
+
+            // Set gateway IDs and promote to ACTIVE
+            await memberRepository.update(createRes.body.id, TEST_TENANT_ID, { status: MemberStatus.ACTIVE });
+            await memberRepository.updateGatewayIds(createRes.body.id, TEST_TENANT_ID, 'cus_xxx', 'sub_xxx');
+
+            const response = await request(app)
+                .get(`${BASE_URL}/pending-sync`)
+                .set('Authorization', `Bearer ${token}`);
+
+            expect(response.status).toBe(200);
+            expect(response.body.length).toBe(0);
+        });
+
+        it('should not return members from other tenants (multi-tenant isolation)', async () => {
+            // Create ACTIVE member for TEST_TENANT
+            const token = generateToken();
+            const createRes = await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
+                .send({ ...validMember, planId });
+            await memberRepository.update(createRes.body.id, TEST_TENANT_ID, { status: MemberStatus.ACTIVE });
+
+            // OTHER_TENANT queries pending-sync — must see nothing
+            const otherToken = generateToken('ADMIN', OTHER_TENANT_ID);
+            const response = await request(app)
+                .get(`${BASE_URL}/pending-sync`)
+                .set('Authorization', `Bearer ${otherToken}`);
+
+            expect(response.status).toBe(200);
+            expect(response.body.length).toBe(0);
+        });
+
+        it('should return 401 when auth token is not provided', async () => {
+            const response = await request(app).get(`${BASE_URL}/pending-sync`);
+
+            expect(response.status).toBe(401);
+            expect(response.body).toHaveProperty('error');
+        });
+    });
+
+    // =========================================================================
+    // PATCH /api/tenant/members/:id/sync-gateway
+    // =========================================================================
+    describe('PATCH /api/tenant/members/:id/sync-gateway', () => {
+        it('should return 200 with idempotency message when member already has gateway IDs', async () => {
+            const token = generateToken();
+            const createRes = await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
+                .send({ ...validMember, planId });
+
+            // Simulate member already synced
+            await memberRepository.updateGatewayIds(
+                createRes.body.id, TEST_TENANT_ID, 'cus_existing', 'sub_existing'
+            );
+
+            const response = await request(app)
+                .patch(`${BASE_URL}/${createRes.body.id}/sync-gateway`)
+                .set('Authorization', `Bearer ${token}`);
+
+            expect(response.status).toBe(200);
+            expect(response.body.gatewayCustomerId).toBe('cus_existing');
+            expect(response.body.message).toBe('Membro ja esta sincronizado com o gateway');
+        });
+
+        it('should return 404 when member does not exist', async () => {
+            const fakeId = '00000000-0000-0000-0000-000000000000';
+            const token = generateToken();
+            const response = await request(app)
+                .patch(`${BASE_URL}/${fakeId}/sync-gateway`)
+                .set('Authorization', `Bearer ${token}`);
+
+            expect(response.status).toBe(404);
+            expect(response.body).toHaveProperty('error');
+        });
+
+        it('should return 409 when member is CANCELLED', async () => {
+            const token = generateToken();
+            const createRes = await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
+                .send({ ...validMember, planId });
+
+            await request(app)
+                .delete(`${BASE_URL}/${createRes.body.id}/cancel`)
+                .set('Authorization', `Bearer ${token}`);
+
+            const response = await request(app)
+                .patch(`${BASE_URL}/${createRes.body.id}/sync-gateway`)
+                .set('Authorization', `Bearer ${token}`);
+
+            expect(response.status).toBe(409);
+            expect(response.body).toHaveProperty('error');
+        });
+
+        it('should return 409 when no gateway is configured for the tenant', async () => {
+            // In-memory mode: _gatewayConfigRepository is undefined → ConflictError
+            const token = generateToken();
+            const createRes = await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
+                .send({ ...validMember, planId });
+
+            const response = await request(app)
+                .patch(`${BASE_URL}/${createRes.body.id}/sync-gateway`)
+                .set('Authorization', `Bearer ${token}`);
+
+            expect(response.status).toBe(409);
+            expect(response.body).toHaveProperty('error');
+        });
+
+        it('should return 404 when member belongs to a different tenant', async () => {
+            const token = generateToken();
+            const createRes = await request(app)
+                .post(BASE_URL)
+                .set('Authorization', `Bearer ${token}`)
+                .send({ ...validMember, planId });
+
+            const otherToken = generateToken('ADMIN', OTHER_TENANT_ID);
+            const response = await request(app)
+                .patch(`${BASE_URL}/${createRes.body.id}/sync-gateway`)
+                .set('Authorization', `Bearer ${otherToken}`);
+
+            expect(response.status).toBe(404);
+            expect(response.body).toHaveProperty('error');
+        });
+
+        it('should return 401 when auth token is not provided', async () => {
+            const response = await request(app)
+                .patch(`${BASE_URL}/some-id/sync-gateway`);
+
+            expect(response.status).toBe(401);
+            expect(response.body).toHaveProperty('error');
+        });
+
+        describe('with gateway configured for tenant', () => {
+            let gatewayConfigRepo: InMemoryGatewayConfigRepository;
+
+            beforeAll(async () => {
+                gatewayConfigRepo = new InMemoryGatewayConfigRepository();
+                await gatewayConfigRepo.create({
+                    tenantId: TEST_TENANT_ID,
+                    provider: 'ASAAS',
+                    apiKey: 'test-api-key',
+                    environment: 'SANDBOX'
+                });
+                setGatewayConfigRepository(gatewayConfigRepo);
+            });
+
+            afterAll(() => {
+                setGatewayConfigRepository(null);
+            });
+
+            it('should sync member and fill gatewayCustomerId and gatewaySubscriptionId', async () => {
+                // Create member directly in repo to simulate creation during gateway outage
+                const member = await memberRepository.create({
+                    tenantId: TEST_TENANT_ID,
+                    name: 'Sync Test Member',
+                    cpf: '11122233344',
+                    birthDate: '1990-01-01' as any,
+                    phone: '11999999999',
+                    email: 'sync-test@email.com',
+                    planId,
+                    paymentMethod: PaymentMethod.PIX
+                });
+
+                expect(member.gatewayCustomerId).toBeNull();
+
+                const token = generateToken();
+                const response = await request(app)
+                    .patch(`${BASE_URL}/${member.id}/sync-gateway`)
+                    .set('Authorization', `Bearer ${token}`);
+
+                expect(response.status).toBe(200);
+                expect(response.body.id).toBe(member.id);
+                expect(response.body.gatewayCustomerId).toBe('mock-customer-id');
+                expect(response.body.gatewaySubscriptionId).toBe('mock-subscription-id');
+                expect(response.body).not.toHaveProperty('message');
+            });
+
+            it('should return 409 when gateway is configured but has no entry for the tenant', async () => {
+                // Create member directly in repo for OTHER_TENANT (no gateway entry → 409)
+                const otherMember = await memberRepository.create({
+                    tenantId: OTHER_TENANT_ID,
+                    name: 'Other Tenant Member',
+                    cpf: '99988877766',
+                    birthDate: '1990-01-01' as any,
+                    phone: '11999999999',
+                    email: 'other-sync@email.com',
+                    planId,
+                    paymentMethod: PaymentMethod.PIX
+                });
+
+                const otherToken = generateToken('ADMIN', OTHER_TENANT_ID);
+                const response = await request(app)
+                    .patch(`${BASE_URL}/${otherMember.id}/sync-gateway`)
+                    .set('Authorization', `Bearer ${otherToken}`);
+
+                expect(response.status).toBe(409);
+                expect(response.body).toHaveProperty('error');
+            });
         });
     });
 });

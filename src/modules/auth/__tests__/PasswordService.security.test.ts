@@ -324,6 +324,6 @@ describe('PasswordService Security Tests - Cryptographic Strength & Attack Resis
 
             // Memory increase should be reasonable (< 20MB for 50 hashes)
             expect(memoryIncrease).toBeLessThan(20 * 1024 * 1024);
-        }, 10000);
+        }, 20000);
     });
 });

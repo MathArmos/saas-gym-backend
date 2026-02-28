@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals';
 import request from 'supertest';
 import app from '../../../app.js';
 import jwt from 'jsonwebtoken';
@@ -5,7 +6,8 @@ import jwt from 'jsonwebtoken';
 import {
     setPaymentRepository,
     resetPaymentFactory,
-    useInMemoryRepository as usePaymentInMemory
+    useInMemoryRepository as usePaymentInMemory,
+    setPaymentGateway
 } from '../factories/PaymentServiceFactory.js';
 
 import InMemoryPaymentRepository from '../repositories/in-memory/InMemoryPaymentRepository.js';
@@ -28,14 +30,14 @@ describe('Payment (Tenant) Integration Tests', () => {
 
     // Auth token for ADMIN with TEST_TENANT_ID
     const adminToken = jwt.sign(
-        { id: ADMIN_USER_ID, email: 'admin@test.com', role: 'ADMIN', tenantId: TEST_TENANT_ID },
+        { sub: ADMIN_USER_ID, email: 'admin@test.com', role: 'ADMIN', tenantId: TEST_TENANT_ID },
         process.env.JWT_SECRET || 'test-secret',
         { expiresIn: '1h' }
     );
 
     // Auth token for ADMIN with OTHER_TENANT_ID
     const otherTenantToken = jwt.sign(
-        { id: 'other-admin-id', email: 'other@test.com', role: 'ADMIN', tenantId: OTHER_TENANT_ID },
+        { sub: 'other-admin-id', email: 'other@test.com', role: 'ADMIN', tenantId: OTHER_TENANT_ID },
         process.env.JWT_SECRET || 'test-secret',
         { expiresIn: '1h' }
     );
@@ -499,14 +501,15 @@ describe('Payment (Tenant) Integration Tests', () => {
             expect(response.body.paymentDate).not.toBeNull();
         });
 
-        it('should return 400 when markedAsPaidBy is missing', async () => {
+        it('should mark payment as paid without body (markedAsPaidBy comes from JWT)', async () => {
             const response = await request(app)
                 .patch(`${BASE_URL}/${createdPaymentId}/mark-paid`)
                 .set('Authorization', `Bearer ${adminToken}`)
                 .send({});
 
-            expect(response.status).toBe(400);
-            expect(response.body).toHaveProperty('error');
+            expect(response.status).toBe(200);
+            expect(response.body.status).toBe('MANUAL');
+            expect(response.body.markedAsPaidBy).toBe(ADMIN_USER_ID);
         });
 
         it('should return 404 when payment not found', async () => {
@@ -639,6 +642,95 @@ describe('Payment (Tenant) Integration Tests', () => {
             );
             expect(cancelledPayment).toBeDefined();
             expect(cancelledPayment.status).toBe('CANCELLED');
+        });
+
+        describe('PATCH /api/tenant/payments/:id/cancel — Gateway Sync', () => {
+            let mockGateway: { cancelPayment: jest.Mock };
+
+            beforeEach(async () => {
+                // Criar pagamento base
+                const response = await request(app)
+                    .post(BASE_URL)
+                    .set('Authorization', `Bearer ${adminToken}`)
+                    .set('x-idempotency-key', getIdempotencyKey())
+                    .send(validPayment);
+                createdPaymentId = response.body.id || response.body.payment?.id;
+
+                // Setup mock gateway
+                mockGateway = { cancelPayment: jest.fn().mockResolvedValue(true) };
+                setPaymentGateway(mockGateway as any);
+            });
+
+            afterEach(() => {
+                setPaymentGateway(null);
+            });
+
+            it('should return 409 when cancelling a REFUNDED payment', async () => {
+                paymentRepository._forceUpdate(createdPaymentId, TEST_TENANT_ID, { status: 'REFUNDED' as any });
+
+                const response = await request(app)
+                    .patch(`${BASE_URL}/${createdPaymentId}/cancel`)
+                    .set('Authorization', `Bearer ${adminToken}`);
+
+                expect(response.status).toBe(409);
+                expect(response.body.error).toContain('estornado');
+            });
+
+            it('should call gateway.cancelPayment when payment has gatewayPaymentId', async () => {
+                const GATEWAY_PAYMENT_ID = 'pay_gateway_123';
+                paymentRepository._forceUpdate(createdPaymentId, TEST_TENANT_ID, {
+                    gatewayPaymentId: GATEWAY_PAYMENT_ID
+                });
+
+                const response = await request(app)
+                    .patch(`${BASE_URL}/${createdPaymentId}/cancel`)
+                    .set('Authorization', `Bearer ${adminToken}`);
+
+                expect(response.status).toBe(200);
+                expect(response.body.status).toBe('CANCELLED');
+                expect(mockGateway.cancelPayment).toHaveBeenCalledWith(GATEWAY_PAYMENT_ID);
+            });
+
+            it('should NOT call gateway.cancelPayment when payment has no gatewayPaymentId', async () => {
+                // createdPaymentId não tem gatewayPaymentId (criado em modo inMemory)
+                const response = await request(app)
+                    .patch(`${BASE_URL}/${createdPaymentId}/cancel`)
+                    .set('Authorization', `Bearer ${adminToken}`);
+
+                expect(response.status).toBe(200);
+                expect(response.body.status).toBe('CANCELLED');
+                expect(mockGateway.cancelPayment).not.toHaveBeenCalled();
+            });
+
+            it('should cancel locally even when gateway throws an error (graceful degradation)', async () => {
+                mockGateway.cancelPayment.mockRejectedValue(new Error('Gateway timeout'));
+                paymentRepository._forceUpdate(createdPaymentId, TEST_TENANT_ID, {
+                    gatewayPaymentId: 'pay_gateway_456'
+                });
+
+                const response = await request(app)
+                    .patch(`${BASE_URL}/${createdPaymentId}/cancel`)
+                    .set('Authorization', `Bearer ${adminToken}`);
+
+                expect(response.status).toBe(200);
+                expect(response.body.status).toBe('CANCELLED');
+            });
+
+            it('should call gateway.cancelPayment for OVERDUE payment with gatewayPaymentId', async () => {
+                const GATEWAY_PAYMENT_ID = 'pay_gateway_overdue_789';
+                paymentRepository._forceUpdate(createdPaymentId, TEST_TENANT_ID, {
+                    status: 'OVERDUE' as any,
+                    gatewayPaymentId: GATEWAY_PAYMENT_ID
+                });
+
+                const response = await request(app)
+                    .patch(`${BASE_URL}/${createdPaymentId}/cancel`)
+                    .set('Authorization', `Bearer ${adminToken}`);
+
+                expect(response.status).toBe(200);
+                expect(response.body.status).toBe('CANCELLED');
+                expect(mockGateway.cancelPayment).toHaveBeenCalledWith(GATEWAY_PAYMENT_ID);
+            });
         });
     });
 

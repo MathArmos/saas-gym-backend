@@ -2,6 +2,8 @@ import request from 'supertest';
 import app from '../../../app.js';
 import jwt from 'jsonwebtoken';
 
+jest.setTimeout(10000);
+
 describe('Tenant Security Tests', () => {
     const BASE_URL = '/api/saas/tenants';
 

@@ -17,6 +17,9 @@ describe('SaasAdmin Security Tests - Authentication & Authorization', () => {
     // Shared repository instance
     let adminRepository: InMemorySaasAdminRepository;
 
+    // ID from the admin pre-seeded in InMemorySaasAdminRepository constructor
+    const SEEDED_SUPER_ADMIN_ID = '1eb50f7b-7b8f-401e-bdf3-e833bd40ed7c';
+
     // Mock tokens
     const generateToken = (role: string, id: string = 'test-user-id') => {
         return jwt.sign(
@@ -26,26 +29,15 @@ describe('SaasAdmin Security Tests - Authentication & Authorization', () => {
         );
     };
 
-    const superAdminToken = generateToken('SUPER_ADMIN', 'super-admin-id');
+    const superAdminToken = generateToken('SUPER_ADMIN', SEEDED_SUPER_ADMIN_ID);
     const supportToken = generateToken('SUPPORT', 'support-id');
     const unauthorizedToken = generateToken('DEVELOPER', 'dev-id');
 
-    beforeAll(async () => {
+    beforeAll(() => {
         // Create and inject in-memory repository
+        // The constructor already seeds a SUPER_ADMIN with SEEDED_SUPER_ADMIN_ID
         adminRepository = new InMemorySaasAdminRepository();
         setSaasAdminRepository(adminRepository);
-
-        // Create the super admin for self-archival test
-        await adminRepository.create({
-            id: 'super-admin-id',
-            email: 'superadmin@test.com',
-            password: 'hashed-password',
-            name: 'Super Admin',
-            role: 'SUPER_ADMIN',
-            isActive: true,
-            createdAt: new Date(),
-            updatedAt: new Date()
-        });
     });
 
     afterAll(() => {
@@ -127,7 +119,7 @@ describe('SaasAdmin Security Tests - Authentication & Authorization', () => {
 
         it('should prevent self-archival (403)', async () => {
             const response = await request(app)
-                .patch(`${BASE_URL}/super-admin-id/archive`)
+                .patch(`${BASE_URL}/${SEEDED_SUPER_ADMIN_ID}/archive`)
                 .set('Authorization', `Bearer ${superAdminToken}`);
 
             expect(response.status).toBe(403);

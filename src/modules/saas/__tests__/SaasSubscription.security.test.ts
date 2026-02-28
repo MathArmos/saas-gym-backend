@@ -33,6 +33,9 @@ import {
     SubscriptionResponse
 } from '../../../shared/integrations/interfaces/index.js';
 
+// Model imports
+import { SubscriptionStatus, SaasInterval } from '../models/index.js';
+
 /**
  * Mock implementation of ISubscriptionGateway for security testing
  */
@@ -361,26 +364,27 @@ describe('SaasSubscription Security Tests', () => {
         beforeEach(async () => {
             // Create test tenant
             await tenantRepository.create({
+                cnpj: '12.345.678/0001-99',
                 name: 'Test Tenant',
                 email: 'test@tenant.com',
-                phone: '123456789'
+                phone: '123456789',
+                slug: 'test-tenant'
             });
 
             // Create test plan
             await planRepository.create({
                 name: 'Basic Plan',
-                description: 'Test Plan',
+                interval: SaasInterval.MONTHLY,
                 priceCents: 19900,
-                features: [],
-                maxUsers: 10,
-                active: true
+                paymentMethods: ['CREDIT_CARD'],
+                features: []
             });
 
             // Create test subscription
             const subscription = await subscriptionRepository.create({
                 tenantId: testTenantId,
                 planId: 'plan-basic',
-                status: 'PENDING',
+                status: SubscriptionStatus.PENDING,
                 startDate: new Date()
             });
             testSubscriptionId = subscription.id;
@@ -391,21 +395,21 @@ describe('SaasSubscription Security Tests', () => {
             await expect(
                 subscriptionRepository.update(testSubscriptionId, {
                     tenantId: differentTenantId
-                })
+                } as any)
             ).rejects.toThrow('Cannot change subscription tenant');
         });
 
         it('should allow updating other fields without changing tenantId', async () => {
             const updated = await subscriptionRepository.update(testSubscriptionId, {
-                status: 'ACTIVE'
+                status: SubscriptionStatus.ACTIVE
             });
 
-            expect(updated.status).toBe('ACTIVE');
-            expect(updated.tenantId).toBe(testTenantId); // Unchanged
+            expect(updated!.status).toBe(SubscriptionStatus.ACTIVE);
+            expect(updated!.tenantId).toBe(testTenantId); // Unchanged
         });
 
         it('should return null when updating non-existent subscription', async () => {
-            const result = await subscriptionRepository.update('non-existent-id', { status: 'ACTIVE' });
+            const result = await subscriptionRepository.update('non-existent-id', { status: SubscriptionStatus.ACTIVE });
             expect(result).toBeNull();
         });
 

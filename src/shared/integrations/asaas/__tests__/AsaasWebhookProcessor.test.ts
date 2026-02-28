@@ -10,6 +10,7 @@ describe('AsaasWebhookProcessor - Validation', () => {
     describe('validatePayload - Valid Payloads', () => {
         it('should accept valid PAYMENT_RECEIVED payload', () => {
             const validPayload = {
+                id: 'evt_123',
                 event: 'PAYMENT_RECEIVED',
                 payment: {
                     id: 'pay_123',
@@ -27,6 +28,7 @@ describe('AsaasWebhookProcessor - Validation', () => {
 
         it('should accept payload without optional fields', () => {
             const minimalPayload = {
+                id: 'evt_456',
                 event: 'PAYMENT_CREATED',
                 payment: {
                     id: 'pay_123',
@@ -41,6 +43,7 @@ describe('AsaasWebhookProcessor - Validation', () => {
 
         it('should accept payload without payment object (for some events)', () => {
             const payloadWithoutPayment = {
+                id: 'evt_123',
                 event: 'PAYMENT_DELETED'
             };
 
@@ -59,6 +62,7 @@ describe('AsaasWebhookProcessor - Validation', () => {
 
             validEvents.forEach(event => {
                 const payload = {
+                    id: 'evt_123',
                     event,
                     payment: {
                         id: 'pay_123',
