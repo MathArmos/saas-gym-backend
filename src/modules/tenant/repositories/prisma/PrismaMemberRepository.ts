@@ -165,6 +165,18 @@ class PrismaMemberRepository {
         return this.mapToMember(updatedMember);
     }
 
+    async findPendingGatewaySync(tenantId: string): Promise<Member[]> {
+        const members = await prisma.member.findMany({
+            where: {
+                tenantId,
+                gatewayCustomerId: null,
+                status: MemberStatus.ACTIVE
+            },
+            orderBy: { createdAt: 'asc' }
+        });
+        return members.map(m => this.mapToMember(m));
+    }
+
     async cancel(id: string, tenantId: string): Promise<Member | null> {
         return this.update(id, tenantId, { status: MemberStatus.CANCELLED });
     }

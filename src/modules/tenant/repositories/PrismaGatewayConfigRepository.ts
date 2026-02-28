@@ -52,6 +52,13 @@ class PrismaGatewayConfigRepository implements IGatewayConfigRepository {
         return config ? this.mapToModel(config) : null;
     }
 
+    async findAllActive(): Promise<GatewayConfigModel[]> {
+        const configs = await this.prisma.tenantGatewayConfig.findMany({
+            where: { isActive: true }
+        });
+        return configs.map(c => this.mapToModel(c));
+    }
+
     async update(tenantId: string, data: UpdateGatewayConfigData): Promise<GatewayConfigModel> {
         const updateData: Record<string, unknown> = {};
 

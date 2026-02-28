@@ -40,6 +40,10 @@ export class InMemoryGatewayConfigRepository implements IGatewayConfigRepository
         return this.configs.find(c => c.tenantId === tenantId) || null;
     }
 
+    async findAllActive(): Promise<GatewayConfigModel[]> {
+        return this.configs.filter(c => c.isActive);
+    }
+
     async update(tenantId: string, data: UpdateGatewayConfigData): Promise<GatewayConfigModel> {
         const index = this.configs.findIndex(c => c.tenantId === tenantId);
         if (index === -1) {

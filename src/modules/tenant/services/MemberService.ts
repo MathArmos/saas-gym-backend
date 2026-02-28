@@ -6,7 +6,7 @@ import PrismaMemberRepository from '../repositories/prisma/PrismaMemberRepositor
 import InMemoryPlanRepository from '../repositories/in-memory/InMemoryPlanRepository';
 import PrismaPlanRepository from '../repositories/prisma/PrismaPlanRepository';
 import { IGatewayConfigRepository } from '../repositories/IGatewayConfigRepository';
-import { NotFoundError, ConflictError, ValidationError } from '../../../shared/errors';
+import { NotFoundError, ConflictError, ValidationError, AppError } from '../../../shared/errors';
 import {
     IPaymentGateway,
     CreateCustomerData,
@@ -348,6 +348,62 @@ class MemberService {
         }
 
         return cancelledMember;
+    }
+
+    async syncGateway(id: string, tenantId: string): Promise<Member & { alreadySynced?: boolean }> {
+        const member = await this._memberRepository.findById(id, tenantId);
+        if (!member) throw new NotFoundError('Membro nao encontrado');
+
+        // Idempotência: já sincronizado, nada a fazer
+        if (member.gatewayCustomerId) {
+            return { ...member, alreadySynced: true };
+        }
+
+        if (member.status === MemberStatus.CANCELLED) {
+            throw new ConflictError('Nao e possivel sincronizar um membro cancelado');
+        }
+
+        if (!this._gatewayConfigRepository) {
+            throw new ConflictError('Gateway nao configurado para este tenant');
+        }
+
+        const gatewayConfig = await this._gatewayConfigRepository.findByTenantId(tenantId);
+        if (!gatewayConfig || !gatewayConfig.isActive) {
+            throw new ConflictError('Gateway nao esta ativo para este tenant');
+        }
+
+        const plan = await this._planRepository.findById(member.planId, tenantId);
+        if (!plan) throw new NotFoundError('Plano do membro nao encontrado');
+
+        const gateway = PaymentGatewayFactory.create({
+            provider: gatewayConfig.provider,
+            apiKey: gatewayConfig.apiKey,
+            environment: gatewayConfig.environment
+        });
+
+        try {
+            const gatewayResult = await this._memberGatewayAdapter.createCustomerAndSubscription(
+                member as any,
+                plan,
+                gateway
+            );
+
+            const updated = await this._memberRepository.updateGatewayIds(
+                id,
+                tenantId,
+                gatewayResult.customerId,
+                gatewayResult.subscriptionId
+            );
+
+            return updated || member;
+        } catch (error) {
+            console.error('Erro ao sincronizar membro com gateway:', error);
+            throw new AppError('Gateway externo retornou erro ao sincronizar membro', 502);
+        }
+    }
+
+    async getPendingGatewaySync(tenantId: string): Promise<Member[]> {
+        return this._memberRepository.findPendingGatewaySync(tenantId);
     }
 }
 

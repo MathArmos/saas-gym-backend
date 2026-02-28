@@ -1,5 +1,35 @@
 import { string, object, date, InferType } from 'yup';
 
+// CPF validation with checksum verification
+function isValidCPF(cpf: string | undefined): boolean {
+    if (!cpf) return false;
+
+    const cleanCPF = cpf.replace(/\D/g, '');
+
+    if (cleanCPF.length !== 11) return false;
+    if (/^(\d)\1{10}$/.test(cleanCPF)) return false;
+
+    let sum = 0;
+    let remainder;
+
+    for (let i = 1; i <= 9; i++) {
+        sum += parseInt(cleanCPF.substring(i - 1, i)) * (11 - i);
+    }
+    remainder = (sum * 10) % 11;
+    if (remainder === 10 || remainder === 11) remainder = 0;
+    if (remainder !== parseInt(cleanCPF.substring(9, 10))) return false;
+
+    sum = 0;
+    for (let i = 1; i <= 10; i++) {
+        sum += parseInt(cleanCPF.substring(i - 1, i)) * (12 - i);
+    }
+    remainder = (sum * 10) % 11;
+    if (remainder === 10 || remainder === 11) remainder = 0;
+    if (remainder !== parseInt(cleanCPF.substring(10, 11))) return false;
+
+    return true;
+}
+
 // Schema para dados do cartão de crédito
 const CreditCardSchema = object({
     holderName: string().required('Nome do titular e obrigatorio'),
@@ -19,7 +49,11 @@ const CreditCardSchema = object({
 
 export const CreateMemberSchema = object({
     name: string().min(2, 'Nome deve ter no minimo 2 caracteres').required('Nome e obrigatorio'),
-    cpf: string().length(11, 'CPF deve ter 11 digitos').required('CPF e obrigatorio'),
+    cpf: string()
+        .transform((value) => value?.replace(/\D/g, ''))
+        .length(11, 'CPF deve ter 11 digitos')
+        .test('is-valid-cpf', 'CPF invalido', isValidCPF)
+        .required('CPF e obrigatorio'),
     birthDate: string()
         .matches(/^\d{4}-\d{2}-\d{2}$/, 'Data de nascimento deve estar no formato YYYY-MM-DD')
         .required('Data de nascimento e obrigatoria'),

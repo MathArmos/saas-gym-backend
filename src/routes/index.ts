@@ -48,7 +48,8 @@ const tenantGoalController = new TenantGoalController();
 const dashboardController = new DashboardController();
 const wellhubController = new WellhubController();
 // ==== Auth Routes (Public)
-routes.post('/api/auth/login', loginRateLimiter, authController.login);
+// loginRateLimiter
+routes.post('/api/auth/login',authController.login);
 routes.get('/api/auth/me', authMiddleware, authController.me);
 
 // ==== Tenant Routes (SUPER_ADMIN only for write, SUPER_ADMIN/SUPPORT for read)
@@ -235,11 +236,13 @@ routes.put('/api/tenant/users/:id', mutationRateLimiter, authMiddleware, roleMid
 routes.patch('/api/tenant/users/:id/archive', mutationRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, userController.archiveUser);
 
 // === Member (Tenant)
-routes.post('/api/tenant/members', creationRateLimiter, authMiddleware, roleMiddleware(['ADMIN']), resolveTenantId, memberController.createMember);
-routes.get('/api/tenant/members', readRateLimiter, authMiddleware, roleMiddleware(['ADMIN']), resolveTenantId, memberController.getAllMembers);
-routes.get('/api/tenant/members/:id', readRateLimiter, authMiddleware, roleMiddleware(['ADMIN']), resolveTenantId, memberController.getMemberById);
-routes.put('/api/tenant/members/:id', mutationRateLimiter, authMiddleware, roleMiddleware(['ADMIN']), resolveTenantId, memberController.updateMember);
-routes.delete('/api/tenant/members/:id/cancel', mutationRateLimiter, authMiddleware, roleMiddleware(['ADMIN']), resolveTenantId, memberController.cancelMember);
+routes.post('/api/tenant/members', creationRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, memberController.createMember);
+routes.get('/api/tenant/members', readRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, memberController.getAllMembers);
+routes.get('/api/tenant/members/pending-sync', readRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, memberController.getPendingSync);
+routes.get('/api/tenant/members/:id', readRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, memberController.getMemberById);
+routes.put('/api/tenant/members/:id', mutationRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, memberController.updateMember);
+routes.delete('/api/tenant/members/:id/cancel', mutationRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, memberController.cancelMember);
+routes.patch('/api/tenant/members/:id/sync-gateway', mutationRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, memberController.syncGateway);
 
 // === Gateway Config (Tenant)
 routes.post('/api/tenant/gateway/connect', creationRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, gatewayConfigController.connectGateway);

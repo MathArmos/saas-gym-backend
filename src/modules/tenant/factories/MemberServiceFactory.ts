@@ -4,6 +4,7 @@ import PrismaMemberRepository from '../repositories/prisma/PrismaMemberRepositor
 import InMemoryPlanRepository from '../repositories/in-memory/InMemoryPlanRepository';
 import PrismaPlanRepository from '../repositories/prisma/PrismaPlanRepository';
 import PrismaGatewayConfigRepository from '../repositories/PrismaGatewayConfigRepository';
+import { IGatewayConfigRepository } from '../repositories/IGatewayConfigRepository';
 import MemberService, { IMemberPaymentGateway } from '../services/MemberService';
 import { getPlanRepository } from './PlanServiceFactory';
 
@@ -13,6 +14,7 @@ let _memberService: MemberService | null = null;
 let _memberRepository: PrismaMemberRepository | InMemoryMemberRepository | null = null;
 let _planRepository: PrismaPlanRepository | InMemoryPlanRepository | null = null;
 let _gatewayConfigRepository: PrismaGatewayConfigRepository | null = null;
+let _overrideGatewayConfigRepository: IGatewayConfigRepository | null = null;
 let _memberGatewayAdapter: IMemberPaymentGateway | null = null;
 let _useInMemory: boolean = false;
 
@@ -36,7 +38,8 @@ export const getMemberService = (): MemberService => {
     if (!_memberService) {
         const memberRepository = getMemberRepository();
         const planRepository = _planRepository || getPlanRepository();
-        const gatewayConfigRepository = _useInMemory ? undefined : getGatewayConfigRepository();
+        const gatewayConfigRepository = _overrideGatewayConfigRepository
+            ?? (_useInMemory ? undefined : getGatewayConfigRepository());
 
         _memberService = new MemberService(
             memberRepository,
@@ -60,6 +63,11 @@ export const setMemberRepository = (repository: PrismaMemberRepository | InMemor
 
 export const setPlanRepository = (repository: PrismaPlanRepository | InMemoryPlanRepository): void => {
     _planRepository = repository;
+    _memberService = null;
+};
+
+export const setGatewayConfigRepository = (repository: IGatewayConfigRepository | null): void => {
+    _overrideGatewayConfigRepository = repository;
     _memberService = null;
 };
 
@@ -87,6 +95,7 @@ export const resetMemberFactory = (): void => {
     _memberRepository = null;
     _planRepository = null;
     _gatewayConfigRepository = null;
+    _overrideGatewayConfigRepository = null;
     _memberGatewayAdapter = null;
     _useInMemory = false;
 };

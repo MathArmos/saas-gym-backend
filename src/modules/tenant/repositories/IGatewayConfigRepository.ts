@@ -11,6 +11,7 @@ import {
 export interface IGatewayConfigRepository {
     create(data: CreateGatewayConfigData): Promise<GatewayConfigModel>;
     findByTenantId(tenantId: string): Promise<GatewayConfigModel | null>;
+    findAllActive(): Promise<GatewayConfigModel[]>;
     update(tenantId: string, data: UpdateGatewayConfigData): Promise<GatewayConfigModel>;
     updateValidation(tenantId: string, accountInfo: {
         accountName?: string;

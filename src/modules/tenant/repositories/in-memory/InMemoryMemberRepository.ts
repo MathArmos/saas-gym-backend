@@ -124,6 +124,14 @@ class InMemoryMemberRepository {
         return currentMember;
     }
 
+    async findPendingGatewaySync(tenantId: string): Promise<Member[]> {
+        return this.members.filter(
+            m => m.tenantId === tenantId
+              && m.gatewayCustomerId === null
+              && m.status === MemberStatus.ACTIVE
+        );
+    }
+
     async cancel(id: string, tenantId: string): Promise<Member | null> {
         return this.update(id, tenantId, { status: MemberStatus.CANCELLED });
     }

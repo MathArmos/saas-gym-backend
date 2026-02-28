@@ -16,7 +16,11 @@ class MemberController {
 
             // Capturar IP do cliente automaticamente para pagamento com cartão
             if (req.body.paymentMethod === 'CREDIT_CARD') {
-                req.body.remoteIp = req.headers['x-forwarded-for'] as string || req.ip;
+                const forwardedFor = req.headers['x-forwarded-for'] as string | undefined;
+                if (forwardedFor) {
+                    req.body.remoteIp = forwardedFor.split(',')[0].trim();
+                }
+                // Se não há proxy, preserva o remoteIp enviado pelo frontend (obtido via ipify)
             }
 
             await CreateMemberSchema.validate(req.body);
@@ -35,6 +39,7 @@ class MemberController {
             return res.status(201).json(result);
         } catch (err: any) {
             if (err.name === 'ValidationError') {
+                console.error('[createMember] Validation error:', err.message, err.errors);
                 return res.status(400).json({
                     error: err.message,
                     errors: err.errors
@@ -150,6 +155,55 @@ class MemberController {
             }
 
             console.log(`[SECURITY] Member cancelled: ${id} by user ${req.user?.id} in tenant ${userTenantId}`);
+
+            return res.status(200).json(result);
+        } catch (err: any) {
+            return ErrorHandler.handle(err, res);
+        }
+    }
+
+    getPendingSync = async (req: AuthenticatedRequest, res: Response) => {
+        try {
+            const userTenantId = req.user?.tenantId;
+
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant nao identificado' });
+            }
+
+            const memberService = getMemberService();
+            const result = await memberService.getPendingGatewaySync(userTenantId);
+
+            return res.status(200).json(result);
+        } catch (err: any) {
+            return ErrorHandler.handle(err, res);
+        }
+    }
+
+    syncGateway = async (req: AuthenticatedRequest, res: Response) => {
+        try {
+            const { id } = req.params;
+            const userTenantId = req.user?.tenantId;
+
+            if (!id) {
+                return res.status(400).json({ error: 'ID e obrigatorio' });
+            }
+
+            if (!userTenantId) {
+                return res.status(403).json({ error: 'Tenant nao identificado' });
+            }
+
+            const memberService = getMemberService();
+            const result = await memberService.syncGateway(id, userTenantId);
+
+            if (result.alreadySynced) {
+                const { alreadySynced, ...member } = result;
+                return res.status(200).json({
+                    ...member,
+                    message: 'Membro ja esta sincronizado com o gateway'
+                });
+            }
+
+            console.log(`[SECURITY] Member gateway sync: ${id} by user ${req.user?.id} in tenant ${userTenantId}`);
 
             return res.status(200).json(result);
         } catch (err: any) {
