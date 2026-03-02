@@ -12,10 +12,10 @@ export class GatewayReconciliationJob {
     ) {}
 
     start(): void {
-        cron.schedule('*/15 * * * *', async () => {
+        cron.schedule('0 */2 * * *', async () => {
             await this.reconcile();
         });
-        console.log(`${TAG} Started — runs every 15 minutes`);
+        console.log(`${TAG} Started — runs every 2 hours`);
     }
 
     private async reconcile(): Promise<void> {

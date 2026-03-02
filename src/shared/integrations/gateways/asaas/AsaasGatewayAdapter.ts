@@ -158,6 +158,20 @@ class AsaasGatewayAdapter implements IPaymentGateway {
     // ========================================================================
 
     async createSubscription(data: CreateSubscriptionData): Promise<SubscriptionResponse> {
+        // Asaas requires the customer to have CPF/CNPJ for credit card subscriptions.
+        // Ensure it is set regardless of how the customer was created (new, deduplicated, or partial sync).
+        if (data.billingType === 'CREDIT_CARD') {
+            const customer = await this.client.get<AsaasCustomerResponse>(`/customers/${data.customerId}`);
+            console.log('[DEBUG] Asaas customer cpfCnpj:', customer.cpfCnpj);
+            console.log('[DEBUG] creditCardHolderInfo.document:', data.creditCardHolderInfo?.document);
+            if (!customer.cpfCnpj && data.creditCardHolderInfo?.document) {
+                console.log('[DEBUG] Updating customer CPF...');
+                await this.client.put(`/customers/${data.customerId}`, {
+                    cpfCnpj: data.creditCardHolderInfo.document
+                });
+            }
+        }
+
         // Construir objeto base
         const asaasData: CreateAsaasSubscriptionData = {
             customer: data.customerId,
