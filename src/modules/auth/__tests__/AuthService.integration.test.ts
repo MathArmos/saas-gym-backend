@@ -5,12 +5,17 @@ import jwt from 'jsonwebtoken';
 // Factory imports
 import {
     setSaasAdminRepository,
+    setTenantAdminRepository,
+    setTenantRepository,
     resetAuthFactory,
     getAuthService
 } from '../factories/AuthServiceFactory.js';
 
 // Repository imports
 import InMemorySaasAdminRepository from '../../saas/repositories/in-memory/InMemorySaasAdminRepository.js';
+import InMemoryAdminRepository from '../../tenant/repositories/in-memory/InMemoryAdminRepository.js';
+import InMemoryTenantRepository from '../../saas/repositories/in-memory/InMemoryTenantRepository.js';
+import PasswordService from '../services/PasswordService.js';
 
 describe('AuthService Integration Tests', () => {
     const BASE_URL = '/api/auth';
@@ -26,10 +31,12 @@ describe('AuthService Integration Tests', () => {
     };
 
     beforeAll(() => {
-        // Create and inject in-memory repository
+        // Create and inject in-memory repositories
         adminRepository = new InMemorySaasAdminRepository();
         setSaasAdminRepository(adminRepository);
-        // Force AuthService to use the in-memory repository
+        setTenantAdminRepository(new InMemoryAdminRepository());
+        setTenantRepository(new InMemoryTenantRepository());
+        // Force AuthService to use the in-memory repositories
         getAuthService();
     });
 
@@ -157,6 +164,132 @@ describe('AuthService Integration Tests', () => {
             // Schema validation fails because tenantSlug is required for admin
             expect(response.status).toBe(400);
             expect(response.body).toHaveProperty('error');
+        });
+    });
+
+    describe('POST /api/auth/login - tenant admin', () => {
+        let tenantAdminRepository: InMemoryAdminRepository;
+        let tenantRepository: InMemoryTenantRepository;
+
+        const tenantSlug = 'academia-teste';
+        const tenantAdminCredentials = {
+            email: 'admin@academia.com',
+            password: 'AdminPassword123!',
+            userType: 'admin',
+            tenantSlug
+        };
+
+        beforeAll(async () => {
+            tenantAdminRepository = new InMemoryAdminRepository();
+            tenantRepository = new InMemoryTenantRepository();
+
+            setTenantRepository(tenantRepository);
+            setTenantAdminRepository(tenantAdminRepository);
+            // Reset authService singleton to pick up new repos
+            resetAuthFactory();
+            setSaasAdminRepository(adminRepository);
+            setTenantRepository(tenantRepository);
+            setTenantAdminRepository(tenantAdminRepository);
+            getAuthService();
+
+            // Seed tenant
+            const tenant = await tenantRepository.create({
+                cnpj: '12345678000199',
+                name: 'Academia Teste',
+                email: 'contato@academia.com',
+                phone: '44999999999',
+                slug: tenantSlug
+            });
+
+            // Seed tenant admin with hashed password
+            const hashedPassword = await PasswordService.hash(tenantAdminCredentials.password);
+            await tenantAdminRepository.create({
+                tenantId: tenant.id,
+                email: tenantAdminCredentials.email,
+                password: hashedPassword,
+                name: 'Admin Academia',
+                phone: '44999999999'
+            });
+        });
+
+        it('should login tenant admin and return JWT with tenantId', async () => {
+            const response = await request(app)
+                .post(`${BASE_URL}/login`)
+                .send(tenantAdminCredentials);
+
+            expect(response.status).toBe(200);
+            expect(response.body).toHaveProperty('accessToken');
+            expect(response.body.user.userType).toBe('admin');
+            expect(response.body.user).toHaveProperty('tenantId');
+            expect(response.body.user).not.toHaveProperty('password');
+
+            const decoded = jwt.verify(
+                response.body.accessToken,
+                process.env.JWT_SECRET || 'test-secret'
+            ) as any;
+            expect(decoded.userType).toBe('admin');
+            expect(decoded.tenantId).toBeDefined();
+        });
+
+        it('should return 400 for admin login without tenantSlug', async () => {
+            const response = await request(app)
+                .post(`${BASE_URL}/login`)
+                .send({
+                    email: tenantAdminCredentials.email,
+                    password: tenantAdminCredentials.password,
+                    userType: 'admin'
+                });
+
+            expect(response.status).toBe(400);
+            expect(response.body).toHaveProperty('error');
+        });
+
+        it('should return 401 for invalid tenant slug', async () => {
+            const response = await request(app)
+                .post(`${BASE_URL}/login`)
+                .send({
+                    ...tenantAdminCredentials,
+                    tenantSlug: 'slug-inexistente'
+                });
+
+            expect(response.status).toBe(401);
+            expect(response.body.error).toContain('invalidas');
+        });
+
+        it('should return 401 for wrong password', async () => {
+            const response = await request(app)
+                .post(`${BASE_URL}/login`)
+                .send({
+                    ...tenantAdminCredentials,
+                    password: 'SenhaErrada123!'
+                });
+
+            expect(response.status).toBe(401);
+            expect(response.body.error).toContain('invalidas');
+        });
+
+        it('should return 401 for inactive tenant admin', async () => {
+            // Create an inactive admin
+            const inactiveAdmin = await tenantAdminRepository.create({
+                tenantId: (await tenantRepository.findBySlug(tenantSlug))!.id,
+                email: 'inativo@academia.com',
+                password: await PasswordService.hash('SenhaValida123!'),
+                name: 'Admin Inativo',
+                phone: '44999999998'
+            });
+            await tenantAdminRepository.update(inactiveAdmin.id, inactiveAdmin.tenantId, { isActive: false });
+
+            const response = await request(app)
+                .post(`${BASE_URL}/login`)
+                .send({
+                    email: 'inativo@academia.com',
+                    password: 'SenhaValida123!',
+                    userType: 'admin',
+                    tenantSlug
+                });
+
+            expect(response.status).toBe(401);
+            expect(response.body.error).toContain('invalidas');
         });
     });
 
