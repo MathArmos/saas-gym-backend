@@ -297,5 +297,43 @@ describe('AsaasWebhookProcessor - Validation', () => {
 
             expect(normalized.paidAt).toBeNull();
         });
+
+        it('should use confirmedDate as fallback when paymentDate is null (credit card PAYMENT_CONFIRMED)', () => {
+            const payload = {
+                id: 'evt_15e444ff9b9ab9ec',
+                event: 'PAYMENT_CONFIRMED',
+                payment: {
+                    id: 'pay_8fu0v7de83meoim3',
+                    customer: 'cus_000007619348',
+                    value: 150,
+                    status: 'CONFIRMED',
+                    confirmedDate: '2026-02-28',
+                    paymentDate: null
+                }
+            };
+
+            const normalized = processor.normalizePayload(payload);
+
+            expect(normalized.paidAt).toEqual(new Date('2026-02-28'));
+        });
+
+        it('should prefer paymentDate over confirmedDate when both are present', () => {
+            const payload = {
+                id: 'evt_abc',
+                event: 'PAYMENT_RECEIVED',
+                payment: {
+                    id: 'pay_123',
+                    customer: 'cus_789',
+                    value: 100,
+                    status: 'RECEIVED',
+                    confirmedDate: '2026-02-27',
+                    paymentDate: '2026-02-28'
+                }
+            };
+
+            const normalized = processor.normalizePayload(payload);
+
+            expect(normalized.paidAt).toEqual(new Date('2026-02-28'));
+        });
     });
 });

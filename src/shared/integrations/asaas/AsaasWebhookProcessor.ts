@@ -59,7 +59,11 @@ class AsaasWebhookProcessor implements IWebhookProcessor {
             gatewayPaymentId: payment?.id || null,
             gatewayCustomerId: payment?.customer || null,
             value: payment?.value || null,
-            paidAt: payment?.paymentDate ? new Date(payment.paymentDate) : null,
+            paidAt: payment?.paymentDate
+                ? new Date(payment.paymentDate)
+                : payment?.confirmedDate
+                    ? new Date(payment.confirmedDate)
+                    : null,
             rawPayload
         };
     }
