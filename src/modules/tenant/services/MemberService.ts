@@ -86,9 +86,10 @@ class MemberGatewayAdapter implements IMemberPaymentGateway {
         customerId: string,
         gateway: IPaymentGateway
     ): Promise<{ subscriptionId: string }> {
-        const nextDueDate = member.membershipStartsAt
-            ? member.membershipStartsAt.toISOString().split('T')[0]!
-            : new Date().toISOString().split('T')[0]!;
+        const rawDate = member.membershipStartsAt ? new Date(member.membershipStartsAt) : new Date();
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const nextDueDate = (rawDate < today ? today : rawDate).toISOString().split('T')[0]!;
 
         const subscriptionData: CreateSubscriptionData = {
             customerId,

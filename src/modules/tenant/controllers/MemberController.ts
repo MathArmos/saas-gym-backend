@@ -19,8 +19,10 @@ class MemberController {
                 const forwardedFor = req.headers['x-forwarded-for'] as string | undefined;
                 if (forwardedFor) {
                     req.body.remoteIp = forwardedFor.split(',')[0].trim();
+                } else if (!req.body.remoteIp) {
+                    // Fallback para req.ip quando não há proxy e o frontend não enviou o IP
+                    req.body.remoteIp = req.ip;
                 }
-                // Se não há proxy, preserva o remoteIp enviado pelo frontend (obtido via ipify)
             }
 
             await CreateMemberSchema.validate(req.body);
