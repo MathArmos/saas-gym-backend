@@ -71,6 +71,17 @@ class PrismaPaymentRepository implements IPaymentRepository {
         return payments.map(p => this.mapToPayment(p));
     }
 
+    async findGatewayPending(tenantId: string): Promise<Payment[]> {
+        const payments = await prisma.payment.findMany({
+            where: {
+                tenantId,
+                status: PaymentStatus.GATEWAY_PENDING
+            }
+        });
+
+        return payments.map(p => this.mapToPayment(p));
+    }
+
     async update(id: string, tenantId: string, data: UpdatePayment): Promise<Payment | null> {
         const existingPayment = await this.findById(id, tenantId);
 
@@ -87,6 +98,7 @@ class PrismaPaymentRepository implements IPaymentRepository {
         if (data.status !== undefined) updateData.status = data.status;
         if (data.retryCount !== undefined) updateData.retryCount = data.retryCount;
         if (data.lastRetryAt !== undefined) updateData.lastRetryAt = data.lastRetryAt;
+        if (data.paymentDate !== undefined) updateData.paymentDate = data.paymentDate;
 
         const updatedPayment = await prisma.payment.update({
             where: { id },

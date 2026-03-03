@@ -11,6 +11,7 @@ export interface IPaymentRepository {
     findAll(tenantId: string, filters?: PaymentFilters): Promise<Payment[]>;
     findById(id: string, tenantId: string): Promise<Payment | null>;
     findByMemberId(memberId: string, tenantId: string): Promise<Payment[]>;
+    findGatewayPending(tenantId: string): Promise<Payment[]>;
     update(id: string, tenantId: string, data: UpdatePayment): Promise<Payment | null>;
     markAsPaid(id: string, tenantId: string, data: MarkAsPaid): Promise<Payment | null>;
     cancel(id: string, tenantId: string): Promise<Payment | null>;

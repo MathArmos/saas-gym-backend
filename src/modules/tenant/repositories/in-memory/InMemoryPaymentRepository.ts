@@ -57,6 +57,12 @@ class InMemoryPaymentRepository implements IPaymentRepository {
         return this.payments.filter(p => p.memberId === memberId && p.tenantId === tenantId);
     }
 
+    async findGatewayPending(tenantId: string): Promise<Payment[]> {
+        return this.payments.filter(
+            p => p.tenantId === tenantId && p.status === PaymentStatus.GATEWAY_PENDING
+        );
+    }
+
     async update(id: string, tenantId: string, data: UpdatePayment): Promise<Payment | null> {
         const index = this.payments.findIndex(p => p.id === id && p.tenantId === tenantId);
 
@@ -70,6 +76,12 @@ class InMemoryPaymentRepository implements IPaymentRepository {
             amountCents: data.amountCents ?? currentPayment.amountCents,
             dueDate: data.dueDate ?? currentPayment.dueDate,
             description: data.description !== undefined ? (data.description || null) : currentPayment.description,
+            gatewayPaymentId: data.gatewayPaymentId !== undefined ? data.gatewayPaymentId : currentPayment.gatewayPaymentId,
+            gatewayInvoiceUrl: data.gatewayInvoiceUrl !== undefined ? data.gatewayInvoiceUrl : currentPayment.gatewayInvoiceUrl,
+            status: data.status ?? currentPayment.status,
+            retryCount: data.retryCount ?? currentPayment.retryCount,
+            lastRetryAt: data.lastRetryAt !== undefined ? data.lastRetryAt : currentPayment.lastRetryAt,
+            paymentDate: data.paymentDate !== undefined ? data.paymentDate : currentPayment.paymentDate,
             updatedAt: new Date()
         };
 

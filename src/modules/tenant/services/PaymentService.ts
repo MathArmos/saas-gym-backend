@@ -12,6 +12,8 @@ import { NotFoundError, ConflictError, ValidationError } from '../../../shared/e
 import { idempotencyService } from '../../../shared/utils/idempotency';
 import { retryWithBackoff } from '../../../shared/utils/retry';
 
+const MAX_GATEWAY_RETRIES = 10;
+
 // Interface for member repository
 interface IMemberRepository {
     findById(id: string, tenantId: string): Promise<{
@@ -266,6 +268,72 @@ class PaymentService {
         return cancelledPayment;
     }
 
+    async getGatewayPendingPayments(tenantId: string): Promise<Payment[]> {
+        return this._paymentRepository.findGatewayPending(tenantId);
+    }
+
+    async retryGatewayCreation(id: string, tenantId: string): Promise<void> {
+        const payment = await this._paymentRepository.findById(id, tenantId);
+
+        if (!payment || payment.status !== PaymentStatus.GATEWAY_PENDING) {
+            return;
+        }
+
+        if (!this._memberRepository || !this._gatewayConfigRepository) {
+            return;
+        }
+
+        const member = await this._memberRepository.findById(payment.memberId, tenantId);
+
+        if (!member?.gatewayCustomerId) {
+            return;
+        }
+
+        const gatewayConfig = await this._gatewayConfigRepository.findByTenantId(tenantId);
+
+        if (!gatewayConfig || !gatewayConfig.isActive) {
+            return;
+        }
+
+        const gateway = this._paymentGateway ?? PaymentGatewayFactory.createPaymentOperations({
+            provider: gatewayConfig.provider,
+            apiKey: gatewayConfig.apiKey,
+            environment: gatewayConfig.environment
+        });
+
+        try {
+            const paymentData: CreatePaymentData = {
+                customerId: member.gatewayCustomerId,
+                billingType: this.mapPaymentMethodToBillingType(member.paymentMethod),
+                value: payment.amountCents / 100,
+                dueDate: payment.dueDate.toISOString().split('T')[0]!
+            };
+
+            if (payment.description) {
+                paymentData.description = payment.description;
+            }
+
+            const gatewayResponse = await retryWithBackoff(() => gateway.createPayment(paymentData));
+
+            await this._paymentRepository.update(id, tenantId, {
+                gatewayPaymentId: gatewayResponse.id,
+                gatewayInvoiceUrl: gatewayResponse.invoiceUrl,
+                status: PaymentStatus.PENDING
+            });
+        } catch (error) {
+            const newRetryCount = payment.retryCount + 1;
+            const newStatus = newRetryCount >= MAX_GATEWAY_RETRIES
+                ? PaymentStatus.GATEWAY_FAILED
+                : PaymentStatus.GATEWAY_PENDING;
+
+            await this._paymentRepository.update(id, tenantId, {
+                retryCount: newRetryCount,
+                lastRetryAt: new Date(),
+                status: newStatus
+            });
+        }
+    }
+
     async resendNotification(id: string, tenantId: string): Promise<boolean> {
         const payment = await this._paymentRepository.findById(id, tenantId);
 
@@ -284,6 +352,19 @@ class PaymentService {
         return this._paymentGateway.resendPaymentNotification(payment.gatewayPaymentId);
     }
 
+    private mapGatewayStatusToLocal(gatewayStatus: string): PaymentStatus | null {
+        const mapping: Record<string, PaymentStatus> = {
+            'PENDING': PaymentStatus.PENDING,
+            'RECEIVED': PaymentStatus.CONFIRMED,
+            'CONFIRMED': PaymentStatus.CONFIRMED,
+            'OVERDUE': PaymentStatus.OVERDUE,
+            'REFUNDED': PaymentStatus.REFUNDED,
+            'DELETED': PaymentStatus.CANCELLED,
+            'RECEIVED_IN_CASH': PaymentStatus.MANUAL,
+        };
+        return mapping[gatewayStatus] ?? null;
+    }
+
     async verifyPaymentStatus(id: string, tenantId: string): Promise<Payment> {
         const payment = await this._paymentRepository.findById(id, tenantId);
 
@@ -300,14 +381,26 @@ class PaymentService {
         }
 
         const gatewayData = await this._paymentGateway.getPayment(payment.gatewayPaymentId);
-        
+
         if (!gatewayData) {
             throw new NotFoundError('Pagamento nao encontrado no gateway');
         }
 
-        const updatedPayment = await this._paymentRepository.update(id, tenantId, {
-            amountCents: gatewayData.value ? Math.round(gatewayData.value * 100) : undefined
-        } as UpdatePayment);
+        const localStatus = this.mapGatewayStatusToLocal(gatewayData.status);
+
+        const updateData: UpdatePayment = {};
+
+        if (gatewayData.value) {
+            updateData.amountCents = Math.round(gatewayData.value * 100);
+        }
+        if (localStatus) {
+            updateData.status = localStatus;
+        }
+        if (gatewayData.paymentDate && localStatus === PaymentStatus.CONFIRMED) {
+            updateData.paymentDate = new Date(gatewayData.paymentDate);
+        }
+
+        const updatedPayment = await this._paymentRepository.update(id, tenantId, updateData);
 
         if (!updatedPayment) {
             throw new NotFoundError('Pagamento nao encontrado');

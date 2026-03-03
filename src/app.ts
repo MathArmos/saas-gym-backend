@@ -3,7 +3,9 @@ import cors from "cors";
 import helmet from "helmet";
 import routes from "./routes/index.js";
 import { GatewayReconciliationJob } from "./jobs/GatewayReconciliationJob.js";
+import { PaymentReconciliationJob } from "./jobs/PaymentReconciliationJob.js";
 import { getMemberService, getGatewayConfigRepository } from "./modules/tenant/factories/MemberServiceFactory.js";
+import { getPaymentService } from "./modules/tenant/factories/PaymentServiceFactory.js";
 
 const app = express();
 
@@ -96,11 +98,19 @@ app.use(routes);
 // ============================================================================
 
 if (process.env.NODE_ENV !== 'test') {
-    const reconciliationJob = new GatewayReconciliationJob(
-        getGatewayConfigRepository(),
+    const gatewayConfigRepository = getGatewayConfigRepository();
+
+    const memberReconciliationJob = new GatewayReconciliationJob(
+        gatewayConfigRepository,
         getMemberService()
     );
-    reconciliationJob.start();
+    memberReconciliationJob.start();
+
+    const paymentReconciliationJob = new PaymentReconciliationJob(
+        gatewayConfigRepository,
+        getPaymentService()
+    );
+    paymentReconciliationJob.start();
 }
 
 // ============================================================================
