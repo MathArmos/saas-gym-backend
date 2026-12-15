@@ -48,8 +48,7 @@ const tenantGoalController = new TenantGoalController();
 const dashboardController = new DashboardController();
 const wellhubController = new WellhubController();
 // ==== Auth Routes (Public)
-// loginRateLimiter
-routes.post('/api/auth/login',authController.login);
+routes.post('/api/auth/login', loginRateLimiter, authController.login);
 routes.get('/api/auth/me', authMiddleware, authController.me);
 
 // ==== Tenant Routes (SUPER_ADMIN only for write, SUPER_ADMIN/SUPPORT for read)
