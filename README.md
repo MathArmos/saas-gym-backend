@@ -33,13 +33,13 @@ As linhas tracejadas são integrações não concluídas.
 
 | Decisão | Motivo |
 |---|---|
-| Dois níveis de tenant: plataforma e academia | A plataforma cobra as academias; cada academia cobra os próprios alunos, com a própria chave do Asaas (`TenantGatewayConfig`). As rotas da academia passam por autenticação, checagem de papel e resolução do tenant antes de chegar ao service (exceto as da catraca; veja as limitações). |
+| Dois níveis de tenant: plataforma e academia | A plataforma cobra as academias; cada academia cobra os próprios alunos, com a própria chave do Asaas (`TenantGatewayConfig`). As rotas da academia passam por autenticação, checagem de papel e resolução do tenant antes de chegar ao service. |
 | Gateway de pagamento atrás da interface `IPaymentGateway`, escolhido por uma fábrica | Os services dependem da interface. O Asaas é o gateway implementado, e os testes usam um adaptador simulado. |
 | Webhooks do Asaas autenticados por token no header, com comparação em tempo constante | Só o Asaas consegue confirmar um pagamento, e a comparação em tempo constante não deixa o tempo de resposta revelar o token. |
 | Idempotência | Os webhooks de assinatura ignoram eventos repetidos pelo ID do evento. Os de pagamento só atualizam o status, então um evento repetido não muda o resultado. A criação de cobranças e de assinaturas aceita uma chave de idempotência. |
 | Conciliação automática com jobs agendados (`node-cron`) | Se um webhook se perder, os jobs consultam o Asaas: a cada 30 minutos, os pagamentos pendentes no gateway; a cada 2 horas, os alunos que ainda não foram sincronizados com o gateway. |
 | Catraca atrás da interface `IAccessControlDevice`, com uma ponte em C# | O SDK do fabricante é uma biblioteca COM para Windows. A ponte em .NET 8 (`catraca-bridge/`) embrulha o SDK e expõe uma API HTTP e um hub SignalR para a API em Node.js. |
-| Camadas controller → service → repository, com repositórios em memória | A regra de negócio fica no service. Os testes de unidade rodam sem banco; os de integração usam PostgreSQL. |
+| Camadas controller → service → repository, com repositórios em memória | A regra de negócio fica no service. Os repositórios em memória deixam os testes rodarem sem banco; só a suíte do controle de acesso usa o PostgreSQL. |
 | Segurança na borda | Validação com Yup, senhas com bcrypt, JWT com papéis, Helmet, CORS por lista de origens e rate limiting por tipo de rota. |
 
 ## Stack
@@ -66,12 +66,11 @@ O seed cria o administrador da plataforma `admin@academia.example` com a senha `
 npm test                     # Jest em modo ESM
 ```
 
-Os testes de integração usam o banco do `DATABASE_URL`. Resultados em 15/12/2026, com um PostgreSQL local e as migrations aplicadas:
+Os testes sobem a API com Supertest. Quase todos usam os repositórios em memória; só a suíte `AccessControl.integration` grava no PostgreSQL do `DATABASE_URL`. Resultados em 15/12/2026, com um PostgreSQL local e as migrations aplicadas:
 
-<!-- PENDENTE: atualizar estes números se as correções da academia forem aprovadas -->
-- `npm test`: 45 suítes e 786 testes contados, com 784 passando. Falham os 2 testes do rate limiter, que fica desligado quando `NODE_ENV` é `test`. Duas suítes (`Tenant.security` e `PaymentReconciliation.integration`) não carregam no modo ESM do Jest e não entram na contagem.
-- `npx jest` (sem o modo ESM): as 45 suítes carregam, com 817 testes e 815 passando. Falham os mesmos 2 do rate limiter.
-- Sem banco, 13 testes de integração falham.
+- `npm test`: 45 suítes e 825 testes, todos passando. `npm run typecheck` e `npm run build` terminam sem erros.
+- Sem banco, só a suíte `AccessControl.integration` falha (19 testes).
+- Em algumas execuções, um teste HTTP aleatório falha com `socket hang up` ou com 404 e passa ao rodar de novo. O 404 aparece no macOS quando outro programa já escuta em `127.0.0.1` na porta que o Supertest escolheu.
 
 O repositório não tem CI.
 
@@ -81,11 +80,10 @@ O repositório não tem CI.
 - **Asaas:** clientes, cobranças, assinaturas e webhooks funcionando em sandbox, com conciliação automática.
 - **Wellhub (Gympass):** roda contra um gateway simulado e não foi concluída.
 - **Catraca Tupã:** iniciei a ponte em C#, que nunca rodou no equipamento. O SDK do fabricante é proprietário e não está no repositório; quem tiver o SDK coloca as DLLs em `catraca-bridge/DLLs/`.
-- **Limitações conhecidas:** <!-- PENDENTE: atualizar se as correções da academia forem aprovadas -->
-  - `npm run build` falha em `src/modules/tenant/controllers/MemberController.ts:21` (checagem estrita de índice), e por isso o `npm start` também falha. O `npm run dev` funciona porque o `tsx` não checa tipos.
+- **Limitações conhecidas:**
   - A chave do Asaas de cada academia fica no banco sem criptografia, apesar do comentário no schema. A API nunca devolve essa chave.
   - O rate limiter fica desligado quando `NODE_ENV` é `test` ou `development`.
-  - As quatro rotas de controle de acesso da catraca (`/api/tenant/access-control/*`) não têm autenticação nem rate limit.
+  - O webhook do Wellhub valida a assinatura, mas não tem rate limit.
 - A academia, as pessoas e os dados deste repositório são fictícios.
 - Este repositório é uma cópia do repositório de trabalho, com o histórico filtrado: saíram os documentos internos e o SDK do fabricante da catraca, e o nome real da academia foi trocado.
 - Usei o Claude Code no desenvolvimento; os commits feitos com ele têm o trailer `Co-Authored-By: Claude`.
