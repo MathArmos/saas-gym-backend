@@ -19,3 +19,10 @@ catraca-bridge/logs/
 # IDE and agent configs
 .cursor/
 .agent/
+
+# SDK do fabricante da catraca (proprietário, não distribuído)
+catraca-bridge/DLLs/
+
+# Ferramentas internas e documentos de trabalho (ficam fora do repositório)
+.claude/
+.amazonq/
