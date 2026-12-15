@@ -18,7 +18,7 @@ class MemberController {
             if (req.body.paymentMethod === 'CREDIT_CARD') {
                 const forwardedFor = req.headers['x-forwarded-for'] as string | undefined;
                 if (forwardedFor) {
-                    req.body.remoteIp = forwardedFor.split(',')[0].trim();
+                    req.body.remoteIp = forwardedFor.split(',')[0]?.trim();
                 } else if (!req.body.remoteIp) {
                     // Fallback para req.ip quando não há proxy e o frontend não enviou o IP
                     req.body.remoteIp = req.ip;
