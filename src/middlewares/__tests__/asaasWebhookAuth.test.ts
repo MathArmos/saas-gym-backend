@@ -16,8 +16,8 @@ describe('Asaas Webhook Authentication Middleware', () => {
         };
 
         mockResponse = {
-            status: jest.fn().mockReturnThis(),
-            json: jest.fn().mockReturnThis()
+            status: jest.fn<Response['status']>().mockReturnThis(),
+            json: jest.fn<Response['json']>().mockReturnThis()
         };
 
         mockNext = jest.fn();

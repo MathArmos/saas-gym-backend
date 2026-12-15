@@ -645,7 +645,7 @@ describe('Payment (Tenant) Integration Tests', () => {
         });
 
         describe('PATCH /api/tenant/payments/:id/cancel — Gateway Sync', () => {
-            let mockGateway: { cancelPayment: jest.Mock };
+            let mockGateway: { cancelPayment: jest.Mock<(...args: any[]) => Promise<unknown>> };
 
             beforeEach(async () => {
                 // Criar pagamento base
@@ -657,7 +657,7 @@ describe('Payment (Tenant) Integration Tests', () => {
                 createdPaymentId = response.body.id || response.body.payment?.id;
 
                 // Setup mock gateway
-                mockGateway = { cancelPayment: jest.fn().mockResolvedValue(true) };
+                mockGateway = { cancelPayment: jest.fn<(...args: any[]) => Promise<unknown>>().mockResolvedValue(true) };
                 setPaymentGateway(mockGateway as any);
             });
 
