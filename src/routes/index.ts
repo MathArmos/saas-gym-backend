@@ -291,9 +291,9 @@ routes.post('/api/tenant/wellhub/config', mutationRateLimiter, authMiddleware, r
 routes.get('/api/tenant/wellhub/users', readRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, wellhubController.getWellhubUsers);
 
 // === Access Control (Tenant)
-routes.post('/api/tenant/access-control/sync-member', AccessControlController.syncMember);
-routes.post('/api/tenant/access-control/sync-all-members', AccessControlController.syncAllMembers);
-routes.get('/api/tenant/access-control/logs/member/:memberId', AccessControlController.getMemberAccessLogs);
-routes.get('/api/tenant/access-control/logs/device/:deviceId', AccessControlController.getDeviceAccessLogs);
+routes.post('/api/tenant/access-control/sync-member', mutationRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, AccessControlController.syncMember);
+routes.post('/api/tenant/access-control/sync-all-members', mutationRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, AccessControlController.syncAllMembers);
+routes.get('/api/tenant/access-control/logs/member/:memberId', readRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, AccessControlController.getMemberAccessLogs);
+routes.get('/api/tenant/access-control/logs/device/:deviceId', readRateLimiter, authMiddleware, roleMiddleware(['ADMIN', 'SUPER_ADMIN']), resolveTenantId, AccessControlController.getDeviceAccessLogs);
 
 export default routes;

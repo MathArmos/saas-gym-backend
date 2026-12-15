@@ -1,4 +1,5 @@
 import request from 'supertest';
+import jwt from 'jsonwebtoken';
 import app from '../../../app.js';
 import {
   setAccessLogRepository,
@@ -91,6 +92,17 @@ class MockAccessControlDevice implements IAccessControlDevice {
 describe('AccessControl Integration Tests', () => {
   const BASE_URL = '/api/tenant/access-control';
   const TEST_TENANT_ID = '550e8400-e29b-41d4-a716-446655440000';
+  const OTHER_TENANT_ID = '660e8400-e29b-41d4-a716-446655440099';
+
+  const generateToken = (role: string = 'ADMIN', tenantId?: string) =>
+    jwt.sign(
+      { sub: 'test-user-id', email: 'admin@test.com', role, tenantId },
+      process.env.JWT_SECRET || 'test-secret',
+      { expiresIn: '1h' }
+    );
+
+  const adminToken = generateToken('ADMIN', TEST_TENANT_ID);
+  const auth = { Authorization: `Bearer ${adminToken}` };
 
   let accessLogRepository: AccessLogInMemoryRepository;
   let mockDevice: MockAccessControlDevice;
@@ -201,9 +213,9 @@ describe('AccessControl Integration Tests', () => {
     it('should sync a member to device successfully', async () => {
       const response = await request(app)
         .post(`${BASE_URL}/sync-member`)
+        .set(auth)
         .send({
           memberId: testMemberId,
-          tenantId: TEST_TENANT_ID,
           deviceId: testDeviceId,
         });
 
@@ -221,9 +233,9 @@ describe('AccessControl Integration Tests', () => {
     it('should fail if member does not exist', async () => {
       const response = await request(app)
         .post(`${BASE_URL}/sync-member`)
+        .set(auth)
         .send({
           memberId: 'non-existent-id',
-          tenantId: TEST_TENANT_ID,
           deviceId: testDeviceId,
         });
 
@@ -233,8 +245,8 @@ describe('AccessControl Integration Tests', () => {
     it('should fail if memberId is missing', async () => {
       const response = await request(app)
         .post(`${BASE_URL}/sync-member`)
+        .set(auth)
         .send({
-          tenantId: TEST_TENANT_ID,
           deviceId: testDeviceId,
         });
 
@@ -263,9 +275,9 @@ describe('AccessControl Integration Tests', () => {
 
       const response = await request(app)
         .post(`${BASE_URL}/sync-member`)
+        .set(auth)
         .send({
           memberId: expiredMember.id,
-          tenantId: TEST_TENANT_ID,
           deviceId: testDeviceId,
         });
 
@@ -288,8 +300,8 @@ describe('AccessControl Integration Tests', () => {
     it('should sync all members to device successfully', async () => {
       const response = await request(app)
         .post(`${BASE_URL}/sync-all-members`)
+        .set(auth)
         .send({
-          tenantId: TEST_TENANT_ID,
           deviceId: testDeviceId,
         });
 
@@ -304,9 +316,8 @@ describe('AccessControl Integration Tests', () => {
     it('should fail if deviceId is missing', async () => {
       const response = await request(app)
         .post(`${BASE_URL}/sync-all-members`)
-        .send({
-          tenantId: TEST_TENANT_ID,
-        });
+        .set(auth)
+        .send({});
 
       expect(response.status).toBe(400);
     });
@@ -335,7 +346,7 @@ describe('AccessControl Integration Tests', () => {
     it('should get member access logs successfully', async () => {
       const response = await request(app)
         .get(`${BASE_URL}/logs/member/${testMemberId}`)
-        .query({ tenantId: TEST_TENANT_ID });
+        .set(auth);
 
       expect(response.status).toBe(200);
       expect(Array.isArray(response.body)).toBe(true);
@@ -344,16 +355,20 @@ describe('AccessControl Integration Tests', () => {
       expect(response.body[0].accessGranted).toBe(true);
     });
 
-    it('should fail if tenantId is missing', async () => {
-      const response = await request(app).get(`${BASE_URL}/logs/member/${testMemberId}`);
+    it('should ignore a tenantId in the query for ADMIN and use the one from the JWT', async () => {
+      const response = await request(app)
+        .get(`${BASE_URL}/logs/member/${testMemberId}`)
+        .query({ tenantId: OTHER_TENANT_ID })
+        .set(auth);
 
-      expect(response.status).toBe(400);
+      expect(response.status).toBe(200);
+      expect(response.body.length).toBe(1);
     });
 
     it('should return empty array if no logs exist', async () => {
       const response = await request(app)
         .get(`${BASE_URL}/logs/member/non-existent-id`)
-        .query({ tenantId: TEST_TENANT_ID });
+        .set(auth);
 
       expect(response.status).toBe(200);
       expect(response.body).toEqual([]);
@@ -386,8 +401,8 @@ describe('AccessControl Integration Tests', () => {
 
       const response = await request(app)
         .get(`${BASE_URL}/logs/device/${testDeviceId}`)
+        .set(auth)
         .query({
-          tenantId: TEST_TENANT_ID,
           startDate: startDate.toISOString(),
           endDate: endDate.toISOString(),
         });
@@ -401,9 +416,76 @@ describe('AccessControl Integration Tests', () => {
     it('should fail if required query params are missing', async () => {
       const response = await request(app)
         .get(`${BASE_URL}/logs/device/${testDeviceId}`)
-        .query({ tenantId: TEST_TENANT_ID });
+        .set(auth);
 
       expect(response.status).toBe(400);
+    });
+  });
+
+  // =========================================================================
+  // Autenticação e isolamento entre academias
+  // =========================================================================
+
+  describe('Security', () => {
+    beforeEach(async () => {
+      await accessLogRepository.create({
+        tenantId: TEST_TENANT_ID,
+        memberId: testMemberId,
+        deviceId: testDeviceId,
+        serialNumber: '00123',
+        timestamp: new Date(),
+        direction: 'ENTRY',
+        accessGranted: true,
+        biometryVerified: true,
+        peripheral: 'biometry',
+      });
+    });
+
+    it.each([
+      ['post', '/sync-member'],
+      ['post', '/sync-all-members'],
+      ['get', '/logs/member/any-id'],
+      ['get', '/logs/device/any-id'],
+    ] as const)('should reject %s %s without token (401)', async (method, path) => {
+      const response = await request(app)[method](`${BASE_URL}${path}`);
+
+      expect(response.status).toBe(401);
+    });
+
+    it('should reject roles other than ADMIN and SUPER_ADMIN (403)', async () => {
+      const response = await request(app)
+        .get(`${BASE_URL}/logs/member/${testMemberId}`)
+        .set('Authorization', `Bearer ${generateToken('SUPPORT', TEST_TENANT_ID)}`);
+
+      expect(response.status).toBe(403);
+    });
+
+    it('should not return logs of another tenant', async () => {
+      const response = await request(app)
+        .get(`${BASE_URL}/logs/member/${testMemberId}`)
+        .set('Authorization', `Bearer ${generateToken('ADMIN', OTHER_TENANT_ID)}`);
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual([]);
+    });
+
+    it('should not sync a member of another tenant (404)', async () => {
+      const response = await request(app)
+        .post(`${BASE_URL}/sync-member`)
+        .set('Authorization', `Bearer ${generateToken('ADMIN', OTHER_TENANT_ID)}`)
+        .send({ memberId: testMemberId, deviceId: testDeviceId });
+
+      expect(response.status).toBe(404);
+    });
+
+    it('should let SUPER_ADMIN choose the tenant via query', async () => {
+      const response = await request(app)
+        .get(`${BASE_URL}/logs/member/${testMemberId}`)
+        .query({ tenantId: TEST_TENANT_ID })
+        .set('Authorization', `Bearer ${generateToken('SUPER_ADMIN')}`);
+
+      expect(response.status).toBe(200);
+      expect(response.body.length).toBe(1);
     });
   });
 });
