@@ -2,11 +2,68 @@ import { jest } from '@jest/globals';
 import request from 'supertest';
 import app from '../../../app.js';
 import jwt from 'jsonwebtoken';
+import {
+    setCustomerGateway,
+    resetTenantFactory,
+    useInMemoryRepository
+} from '../factories/TenantServiceFactory.js';
+import type {
+    ICustomerGateway,
+    CreateCustomerData,
+    CustomerResponse
+} from '../../../shared/integrations/interfaces/index.js';
 
 jest.setTimeout(10000);
 
+// Gateway falso: sem ele a suíte chamava a API de sandbox do Asaas de verdade
+// e gravava no Postgres, o que a deixava lenta e sujeita a timeout.
+class MockCustomerGateway implements ICustomerGateway {
+    private idCounter = 1;
+
+    async createCustomer(data: CreateCustomerData): Promise<CustomerResponse> {
+        return {
+            id: `cus_mock_${this.idCounter++}`,
+            name: data.name,
+            document: data.document,
+            email: data.email ?? null,
+            phone: data.phone ?? null,
+            mobilePhone: data.mobilePhone ?? null,
+            externalReference: data.externalReference ?? null
+        };
+    }
+
+    async getCustomer(): Promise<CustomerResponse | null> {
+        return null;
+    }
+
+    async updateCustomer(customerId: string): Promise<CustomerResponse> {
+        return {
+            id: customerId,
+            name: '',
+            document: '',
+            email: null,
+            phone: null,
+            mobilePhone: null,
+            externalReference: null
+        };
+    }
+
+    async deleteCustomer(): Promise<{ deleted: boolean }> {
+        return { deleted: true };
+    }
+}
+
 describe('Tenant Security Tests', () => {
     const BASE_URL = '/api/saas/tenants';
+
+    beforeAll(() => {
+        useInMemoryRepository();
+        setCustomerGateway(new MockCustomerGateway());
+    });
+
+    afterAll(() => {
+        resetTenantFactory();
+    });
 
     const generateToken = (role: string, tenantId?: string) => {
         return jwt.sign(
