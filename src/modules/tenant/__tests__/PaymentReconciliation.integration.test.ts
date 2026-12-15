@@ -1,11 +1,20 @@
 import { jest } from '@jest/globals';
-import PaymentService from '../services/PaymentService.js';
+import type PaymentService from '../services/PaymentService.js';
 import InMemoryPaymentRepository from '../repositories/in-memory/InMemoryPaymentRepository.js';
 import InMemoryMemberRepository from '../repositories/in-memory/InMemoryMemberRepository.js';
 import { InMemoryGatewayConfigRepository } from '../repositories/in-memory/InMemoryGatewayConfigRepository.js';
 import { PaymentStatus, PaymentMethod } from '../models/enums.js';
 import type { IPaymentGatewayOperations } from '../../../shared/integrations/interfaces/index.js';
-import * as retryModule from '../../../shared/utils/retry.js';
+
+// Em ESM o namespace do módulo é somente leitura, então jest.spyOn não consegue
+// trocar retryWithBackoff. O mock precisa ser registrado antes de o PaymentService
+// ser carregado, por isso o import dinâmico. Função simples (não jest.fn) para
+// não ser zerada pelo resetMocks da config.
+jest.unstable_mockModule('../../../shared/utils/retry.js', () => ({
+    retryWithBackoff: (fn: () => unknown) => fn(),
+}));
+
+const { default: PaymentServiceImpl } = await import('../services/PaymentService.js');
 
 describe('PaymentReconciliation — Service Layer', () => {
     const TENANT_ID = '550e8400-e29b-41d4-a716-446655440000';
@@ -27,8 +36,6 @@ describe('PaymentReconciliation — Service Layer', () => {
     };
 
     beforeEach(async () => {
-        jest.spyOn(retryModule, 'retryWithBackoff').mockImplementation((fn: any) => fn());
-
         paymentRepository = new InMemoryPaymentRepository();
         memberRepository = new InMemoryMemberRepository();
         gatewayConfigRepository = new InMemoryGatewayConfigRepository();
@@ -43,7 +50,7 @@ describe('PaymentReconciliation — Service Layer', () => {
             cancelSubscription: jest.fn()
         } as unknown as jest.Mocked<IPaymentGatewayOperations>;
 
-        paymentService = new PaymentService(
+        paymentService = new PaymentServiceImpl(
             paymentRepository,
             memberRepository as any,
             gatewayConfigRepository,
